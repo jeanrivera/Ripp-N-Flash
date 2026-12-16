@@ -1,0 +1,176 @@
+package com.otaripper.android
+
+import android.util.Log
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.io.OutputStream
+import java.util.concurrent.TimeUnit
+
+enum class RootStatus { CHECKING, GRANTED, DENIED }
+
+data class ExecResult(val code: Int, val output: String)
+
+object RootShell {
+    private const val PATH_PREFIX =
+        "export PATH=\"\$PATH:/data/adb/ksu/bin:/data/adb/magisk:/data/adb/ap/bin\"; "
+
+    @Volatile
+    private var mountMasterSupported: Boolean? = null
+    @Volatile
+    var lastError: String = ""
+        private set
+
+    private fun suArgs(command: String, mountMaster: Boolean): List<String> {
+        val bin = suBinary ?: "su"
+        return if (mountMaster && mountMasterSupported == true) {
+            listOf(bin, "--mount-master", "-c", command)
+        } else {
+            listOf(bin, "-c", command)
+        }
+    }
+
+    fun shellQuote(s: String): String = "'" + s.replace("'", "'\\''") + "'"
+
+    private const val LOG_TAG = "RippNF"
+    private val rootCandidates = listOf("su", "/system/bin/su", "/system/xbin/su", "/debug_ramdisk/su", "/data/adb/ksu/bin/su", "/data/adb/magisk/su")
+
+    fun checkRoot(): RootStatus {
+        try {
+            val pathEnv = System.getenv("PATH") ?: ""
+            Log.d(LOG_TAG, "checkRoot PATH=$pathEnv")
+            for (p in rootCandidates) {
+                if (p.startsWith("/")) {
+                    val f = java.io.File(p)
+                    Log.d(LOG_TAG, "candidate $p exists=${f.exists()} canRead=${f.canRead()} canExec=${f.canExecute()} len=${f.length()}")
+                }
+            }
+        } catch (_: Throwable) {}
+        val errors = ArrayList<String>()
+        for (candidate in rootCandidates) {
+            try {
+                val probe = ProcessBuilder(candidate, "-c", "id")
+                    .redirectErrorStream(true)
+                    .start()
+                val out = probe.inputStream.bufferedReader().use { it.readText() }
+                val finished = probe.waitFor(60, TimeUnit.SECONDS)
+                if (!finished) {
+                    probe.destroyForcibly()
+                    errors.add("$candidate: timeout")
+                    continue
+                }
+                val code = probe.exitValue()
+                if (code == 0 && out.contains("uid=0")) {
+                    lastError = ""
+                    Log.d(LOG_TAG, "checkRoot granted using $candidate")
+                    if (mountMasterSupported == null) detectMountMaster(candidate)
+                    suBinary = candidate
+                    return RootStatus.GRANTED
+                }
+                errors.add("$candidate: exit=$code out=${out.trim().take(120)}")
+            } catch (e: Throwable) {
+                errors.add("$candidate: ${e.javaClass.simpleName}: ${e.message}")
+            }
+        }
+        lastError = errors.joinToString("; ").take(400)
+        Log.d(LOG_TAG, "checkRoot denied: $lastError")
+        return RootStatus.DENIED
+    }
+
+    @Volatile
+    private var suBinary: String? = null
+
+    private fun isRootGrantedOutput(out: String): Boolean = out.contains("uid=0")
+
+
+    private fun detectMountMaster(candidate: String = suBinary ?: "su") {
+        mountMasterSupported = try {
+            val p = ProcessBuilder(candidate, "--mount-master", "-c", "id")
+                .redirectErrorStream(true)
+                .start()
+            val out = p.inputStream.bufferedReader().use { it.readText() }
+            val ok = p.waitFor(8, TimeUnit.SECONDS) && p.exitValue() == 0 && out.contains("uid=0")
+            if (!ok && p.isAlive) p.destroyForcibly()
+            Log.d(LOG_TAG, "mount-master supported=$ok using $candidate")
+            ok
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    fun run(command: String, timeoutSeconds: Long = 120, mountMaster: Boolean = true): ExecResult {
+        val full = PATH_PREFIX + command
+        val p = ProcessBuilder(suArgs(full, mountMaster))
+            .redirectErrorStream(true)
+            .start()
+        val sb = StringBuilder()
+        val reader = Thread {
+            try {
+                p.inputStream.bufferedReader().use { br ->
+                    var line: String?
+                    while (br.readLine().also { line = it } != null) {
+                        sb.append(line).append('\n')
+                    }
+                }
+            } catch (_: Throwable) {
+            }
+        }
+        reader.start()
+        val finished = p.waitFor(timeoutSeconds, TimeUnit.SECONDS)
+        if (!finished) {
+            p.destroyForcibly()
+            reader.join(1000)
+            return ExecResult(-1, sb.toString() + "\n[timed out after ${timeoutSeconds}s]")
+        }
+        reader.join(2000)
+        return ExecResult(p.exitValue(), sb.toString())
+    }
+
+    fun runStreaming(
+        command: String,
+        onLine: (String) -> Unit,
+        mountMaster: Boolean = true,
+        registerProcess: ((Process) -> Unit)? = null
+    ): ExecResult {
+        val full = PATH_PREFIX + command
+        val p = ProcessBuilder(suArgs(full, mountMaster))
+            .redirectErrorStream(true)
+            .start()
+        registerProcess?.invoke(p)
+        val lines = ArrayList<String>()
+        try {
+            p.inputStream.bufferedReader().use { br ->
+                var line: String?
+                while (br.readLine().also { line = it } != null) {
+                    val l = line.orEmpty()
+                    synchronized(lines) { lines.add(l) }
+                    onLine(l)
+                }
+            }
+        } catch (e: Throwable) {
+            onLine("[stream error] ${e.message}")
+        }
+        val code = p.waitFor()
+        return ExecResult(code, lines.joinToString("\n"))
+    }
+
+    /** Opens a root process whose stdout is raw binary data (stderr is not merged). */
+    fun openBinaryRead(blockPath: String): Process {
+        val cmd = PATH_PREFIX + "cat " + shellQuote(blockPath)
+        return ProcessBuilder(suArgs(cmd, false))
+            .redirectErrorStream(false)
+            .start()
+    }
+
+    /** Opens a root process that writes stdin into a block device via dd. */
+    fun openBinaryWrite(blockPath: String): Process {
+        val cmd = PATH_PREFIX + "dd of=" + shellQuote(blockPath) + " bs=4096 conv=notrunc"
+        return ProcessBuilder(suArgs(cmd, false))
+            .redirectErrorStream(true)
+            .start()
+    }
+
+    fun sanitize(text: String): String {
+        return text.replace(Regex("\\u001B\\[[0-9;?]*[ -/]*[@-~]"), "")
+            .replace("\u0000", "")
+    }
+}

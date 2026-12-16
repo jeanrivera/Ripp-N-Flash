@@ -1,0 +1,1157 @@
+package com.otaripper.android
+
+import android.app.Application
+import android.content.Context
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.os.StatFs
+import android.os.SystemClock
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.io.File
+import java.util.Locale
+
+data class PartitionItem(val name: String, val size: String, val type: String, val bytes: Long)
+
+fun formatBytes(bytes: Long): String {
+    if (bytes < 0) return "Unknown"
+    if (bytes < 1024) return "$bytes B"
+    val units = arrayOf("KiB", "MiB", "GiB", "TiB", "PiB")
+    var value = bytes.toDouble()
+    var idx = -1
+    while (value >= 1024.0 && idx < units.size - 1) {
+        value /= 1024.0
+        idx++
+    }
+    return String.format(Locale.US, "%.2f %s", value, units[idx])
+}
+
+private fun parseHumanBytes(text: String): Long {
+    val t = text.trim()
+    val m = Regex("^([0-9]+(?:\\.[0-9]+)?)\\s*([KMGTPE]?i?B|B)?$", RegexOption.IGNORE_CASE).find(t) ?: return 0L
+    val value = m.groupValues[1].toDoubleOrNull() ?: return 0L
+    val unit = m.groupValues[2].uppercase(Locale.US)
+    val mult = when (unit) {
+        "", "B" -> 1.0
+        "KB" -> 1000.0
+        "KIB" -> 1024.0
+        "MB" -> 1000.0 * 1000.0
+        "MIB" -> 1024.0 * 1024.0
+        "GB" -> 1000.0 * 1000.0 * 1000.0
+        "GIB" -> 1024.0 * 1024.0 * 1024.0
+        "TB" -> 1e12
+        "TIB" -> 1024.0 * 1024.0 * 1024.0 * 1024.0
+        else -> 1.0
+    }
+    return (value * mult).toLong()
+}
+
+class AppViewModel(private val app: Application) : AndroidViewModel(app) {
+    private val prefs = app.getSharedPreferences("otaripper_prefs", Context.MODE_PRIVATE)
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    private fun onMain(block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) block() else mainHandler.post(block)
+    }
+
+    private val _otaripperLog = mutableStateListOf<String>()
+    val otaripperLog: List<String> get() = _otaripperLog
+    private val _arbLog = mutableStateListOf<String>()
+    val arbLog: List<String> get() = _arbLog
+    private val _flasherLog = mutableStateListOf<String>()
+    val flasherLog: List<String> get() = _flasherLog
+
+    private fun appendLog(list: MutableList<String>, line: String) {
+        val clean = RootShell.sanitize(line).trimEnd()
+        if (clean.isNotEmpty()) {
+            onMain {
+                list.add(clean)
+                while (list.size > 600) list.removeAt(0)
+            }
+        }
+    }
+
+    // ---------- Shared state ----------
+    var workingFolder by mutableStateOf(prefs.getString("working_folder", "").orEmpty())
+        private set
+    var allFilesAccess by mutableStateOf(FileUtil.hasAllFilesAccess())
+        private set
+    var uiMessage by mutableStateOf<String?>(null)
+    var themeMode by mutableStateOf(prefs.getString("theme_mode", "system") ?: "system")
+        private set
+    var fontMode by mutableStateOf(prefs.getString("font_mode", "jetbrains_mono") ?: "jetbrains_mono")
+        private set
+    var freeSpaceBytes by mutableStateOf(0L)
+        private set
+    var freeSpacePath by mutableStateOf("")
+        private set
+
+    fun clearMessage() { uiMessage = null }
+    fun showMessage(msg: String) { uiMessage = msg }
+    fun selectThemeMode(mode: String) {
+        themeMode = mode
+        prefs.edit().putString("theme_mode", mode).apply()
+    }
+    fun selectFontMode(mode: String) {
+        fontMode = mode
+        prefs.edit().putString("font_mode", mode).apply()
+    }
+
+    fun refreshPermissions() {
+        allFilesAccess = FileUtil.hasAllFilesAccess()
+        refreshFreeSpace()
+    }
+
+    fun refreshFreeSpace() {
+        val path = when {
+            workingFolder.isNotBlank() && File(workingFolder).exists() -> workingFolder
+            else -> try { android.os.Environment.getExternalStorageDirectory().absolutePath } catch (_: Throwable) { "/data" }
+        }
+        try {
+            val stat = StatFs(path)
+            freeSpaceBytes = stat.availableBytes
+            freeSpacePath = path
+        } catch (_: Throwable) {
+            try {
+                val stat = StatFs("/data")
+                freeSpaceBytes = stat.availableBytes
+                freeSpacePath = "/data"
+            } catch (_: Throwable) {
+                freeSpaceBytes = 0L
+                freeSpacePath = path
+            }
+        }
+    }
+
+    fun applyWorkingFolder(path: String) {
+        workingFolder = path
+        prefs.edit().putString("working_folder", path).apply()
+        appendLog(_otaripperLog, "Working folder set: $path")
+        refreshFreeSpace()
+        if (rootStatus == RootStatus.GRANTED) loadBackupsOnly()
+    }
+
+    // ---------- Root state ----------
+    var rootStatus by mutableStateOf(RootStatus.CHECKING)
+        private set
+    var flasherRefreshing by mutableStateOf(false)
+        private set
+    var flasherRunning by mutableStateOf(false)
+        private set
+
+    init {
+        refreshFreeSpace()
+        refreshRoot()
+    }
+
+    fun refreshRoot() {
+        if (rootStatus == RootStatus.CHECKING && rootCheckInFlight) return
+        rootCheckInFlight = true
+        rootStatus = RootStatus.CHECKING
+        viewModelScope.launch(Dispatchers.IO) {
+            val status = RootShell.checkRoot()
+            onMain {
+                rootStatus = status
+                rootCheckInFlight = false
+                if (status == RootStatus.GRANTED) {
+                    appendLog(_flasherLog, "Root access granted.")
+                    loadFlasherData()
+                } else {
+                    val reason = RootShell.lastError
+                    appendLog(_flasherLog, "Root access not available. Kernel Flasher is locked." + if (reason.isNotBlank()) " ($reason)" else "")
+                }
+            }
+        }
+    }
+    private var rootCheckInFlight = false
+
+    // ---------- Extractor state ----------
+    var inputMode by mutableStateOf("local") // local | url
+        private set
+    var localInputPath by mutableStateOf<String?>(null)
+        private set
+    var localInputDisplay by mutableStateOf("")
+        private set
+    var inputUrl by mutableStateOf("")
+        private set
+    var partitionsText by mutableStateOf("")
+        private set
+    var listedPartitions by mutableStateOf<List<PartitionItem>>(emptyList())
+        private set
+    var selectedListedPartitions by mutableStateOf<Set<String>>(emptySet())
+        private set
+    var threadsText by mutableStateOf("0")
+        private set
+    var strictMode by mutableStateOf(false)
+        private set
+    var noVerify by mutableStateOf(false)
+        private set
+    var printHash by mutableStateOf(false)
+        private set
+    var sanityCheck by mutableStateOf(false)
+        private set
+    var showStats by mutableStateOf(false)
+        private set
+    var otaripperRunning by mutableStateOf(false)
+        private set
+    private var extractProcess: Process? = null
+
+    fun updateInputMode(mode: String) {
+        if (mode != inputMode) {
+            listedPartitions = emptyList()
+            selectedListedPartitions = emptySet()
+        }
+        inputMode = mode
+    }
+    fun updateInputUrl(url: String) { inputUrl = url }
+    fun setThreads(v: String) { threadsText = v }
+    fun setStrict(v: Boolean) { strictMode = v; if (v) noVerify = false }
+    fun updateNoVerify(v: Boolean) { noVerify = v; if (v) strictMode = false }
+    fun updatePrintHash(v: Boolean) { printHash = v }
+    fun setSanity(v: Boolean) { sanityCheck = v }
+    fun updateShowStats(v: Boolean) { showStats = v }
+    fun updatePartitionsText(v: String) { partitionsText = v }
+    fun toggleListedPartition(name: String) {
+        selectedListedPartitions = if (name in selectedListedPartitions) selectedListedPartitions - name else selectedListedPartitions + name
+    }
+    fun clearListedSelection() { selectedListedPartitions = emptySet() }
+    fun selectAllListed() { selectedListedPartitions = listedPartitions.map { it.name }.toSet() }
+    fun clearOtaripperLog() { _otaripperLog.clear() }
+
+    fun pickLocalInputUri(uri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val file = FileUtil.resolveUriToFile(app, uri, File(app.cacheDir, "incoming"))
+                onMain {
+                    localInputPath = file.absolutePath
+                    localInputDisplay = file.absolutePath
+                    inputMode = "local"
+                    listedPartitions = emptyList()
+                    selectedListedPartitions = emptySet()
+                    appendLog(_otaripperLog, "Input selected: ${file.absolutePath}")
+                    listPartitions()
+                }
+            } catch (e: Throwable) {
+                onMain { uiMessage = "Failed to open file: ${e.message}" }
+            }
+        }
+    }
+
+    private fun currentInput(): String? {
+        return if (inputMode == "url") inputUrl.trim().ifEmpty { null } else localInputPath
+    }
+
+    private var jobActive = false
+    private var jobStartedAt = 0L
+
+    private fun beginJob(title: String) {
+        jobActive = true
+        jobStartedAt = SystemClock.elapsedRealtime()
+        JobForegroundService.start(app, title)
+        try {
+            val pm = app.getSystemService(Context.POWER_SERVICE) as PowerManager
+            jobWakeLock?.let { if (it.isHeld) it.release() }
+            jobWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "OtaRipper:job").also {
+                it.setReferenceCounted(false)
+                it.acquire(6 * 60 * 60 * 1000L)
+            }
+        } catch (_: Throwable) {
+        }
+    }
+    private var jobWakeLock: PowerManager.WakeLock? = null
+
+    private fun endJob() {
+        jobActive = false
+        try { jobWakeLock?.let { if (it.isHeld) it.release() } } catch (_: Throwable) {}
+        jobWakeLock = null
+        // Give the foreground service a moment to actually call startForeground
+        // even when a tiny job finishes in milliseconds.
+        val elapsed = SystemClock.elapsedRealtime() - jobStartedAt
+        val delay = if (elapsed < 1800L) 1800L - elapsed + 100L else 0L
+        if (delay > 0L) {
+            mainHandler.postDelayed({ if (!jobActive) JobForegroundService.stop(app) }, delay)
+        } else {
+            JobForegroundService.stop(app)
+        }
+    }
+
+    fun listPartitions() {
+        if (otaripperRunning) return
+        val input = currentInput() ?: run { uiMessage = "Select an OTA zip / payload.bin or enter a URL first."; return }
+        val cwd = workingFolder.takeIf { it.isNotBlank() }?.let { File(it) }?.takeIf { it.isDirectory }
+            ?: app.filesDir
+        otaripperRunning = true
+        extractProcess = null
+        listedPartitions = emptyList()
+        selectedListedPartitions = emptySet()
+        appendLog(_otaripperLog, "── Listing partitions: $input")
+        beginJob("Listing partitions")
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val found = LinkedHashMap<String, PartitionItem>()
+                val nameRe = Regex("^[A-Za-z0-9_.-]+$")
+                val code = OtaripperRunner.run(
+                    context = app,
+                    args = listOf("--list", input),
+                    workingDir = cwd,
+                    onLine = { line ->
+                        appendLog(_otaripperLog, line)
+                        val clean = RootShell.sanitize(line).trim()
+                        if (clean.isNotEmpty()) {
+                            val tokens = clean.split(Regex("\\s+"))
+                            if (tokens.size >= 3 && (tokens.last() == "Full" || tokens.last() == "Incremental")) {
+                                val name = tokens.first()
+                                if (nameRe.matches(name)) {
+                                    val size = tokens.subList(1, tokens.size - 1).joinToString(" ")
+                                    found[name] = PartitionItem(name, size, tokens.last(), parseHumanBytes(size))
+                                }
+                            }
+                        }
+                    },
+                    registerProcess = { extractProcess = it }
+                )
+                appendLog(_otaripperLog, "[exit code $code]")
+                onMain {
+                    listedPartitions = found.values.toList()
+                    selectedListedPartitions = found.keys.toSet()
+                    otaripperRunning = false
+                    if (found.isNotEmpty()) {
+                        appendLog(_otaripperLog, "Loaded ${found.size} partition(s); all selected by default.")
+                    }
+                    refreshFreeSpace()
+                }
+            } catch (e: Throwable) {
+                appendLog(_otaripperLog, "ERROR: ${e.message}")
+                onMain { otaripperRunning = false }
+            } finally {
+                extractProcess = null
+                endJob()
+            }
+        }
+    }
+
+    fun extract() {
+        if (otaripperRunning) return
+        if (workingFolder.isBlank()) { uiMessage = "Select a working folder first."; return }
+        val wd = File(workingFolder)
+        if (!wd.exists() || !wd.isDirectory) { uiMessage = "Working folder does not exist: $workingFolder"; return }
+        val input = currentInput() ?: run { uiMessage = "Select an OTA zip / payload.bin or enter a URL first."; return }
+        val threads = threadsText.trim().toIntOrNull() ?: 0
+        if (threadsText.isNotBlank() && (threads < 0 || threads > 256)) {
+            uiMessage = "Threads must be 0 (auto) or 1–256."; return
+        }
+        val args = ArrayList<String>()
+        args.add(input)
+        args.add("-o"); args.add(workingFolder)
+        args.add("-n")
+        val manual = partitionsText.trim()
+        if (manual.isEmpty() && listedPartitions.isNotEmpty() && selectedListedPartitions.isEmpty()) {
+            otaripperRunning = false
+            uiMessage = "Select at least one partition to extract."
+            return
+        }
+        val parts = manual.takeIf { it.isNotEmpty() }
+            ?: selectedListedPartitions.takeIf { it.isNotEmpty() }?.joinToString(",")
+        if (manual.isEmpty() && listedPartitions.isNotEmpty()) {
+            val needed = listedPartitions.filter { it.name in selectedListedPartitions }.sumOf { it.bytes }
+            refreshFreeSpace()
+            if (needed > 0L && freeSpaceBytes > 0L && needed > freeSpaceBytes) {
+                otaripperRunning = false
+                uiMessage = "Not enough free space in $workingFolder: selected partitions need ${formatBytes(needed)}, but only ${formatBytes(freeSpaceBytes)} is available."
+                return
+            }
+        }
+        if (parts != null) { args.add("-p"); args.add(parts) }
+        if (threads > 0) { args.add("-t"); args.add(threads.toString()) }
+        if (strictMode) args.add("--strict")
+        if (noVerify) args.add("--no-verify")
+        if (printHash) args.add("--print-hash")
+        if (sanityCheck) args.add("--sanity")
+        if (showStats) args.add("--stats")
+        otaripperRunning = true
+        extractProcess = null
+        appendLog(_otaripperLog, "── Starting extraction")
+        appendLog(_otaripperLog, "> otaripper ${args.joinToString(" ")}")
+        beginJob("Extracting partitions")
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val code = OtaripperRunner.run(
+                    context = app,
+                    args = args,
+                    workingDir = wd,
+                    onLine = { line -> appendLog(_otaripperLog, line) },
+                    registerProcess = { extractProcess = it }
+                )
+                appendLog(_otaripperLog, "[exit code $code]")
+                onMain {
+                    otaripperRunning = false
+                    refreshFreeSpace()
+                    if (code == 0) uiMessage = "Extraction finished successfully." else uiMessage = "Extraction failed (exit code $code). Check the log."
+                }
+            } catch (e: Throwable) {
+                appendLog(_otaripperLog, "ERROR: ${e.message}")
+                onMain { otaripperRunning = false; uiMessage = "Extraction error: ${e.message}" }
+            } finally {
+                extractProcess = null
+                endJob()
+            }
+        }
+    }
+
+    fun cancelOtaripper() {
+        val p = extractProcess
+        if (p != null) {
+            appendLog(_otaripperLog, "Cancelling…")
+            try { p.destroy() } catch (_: Throwable) {}
+        }
+    }
+
+    fun cleanExtracted() {
+        if (otaripperRunning) return
+        if (workingFolder.isBlank()) { uiMessage = "Select a working folder first."; return }
+        val wd = File(workingFolder)
+        if (!wd.exists() || !wd.isDirectory) { uiMessage = "Working folder does not exist."; return }
+        otaripperRunning = true
+        appendLog(_otaripperLog, "── Cleaning extracted_* folders in $workingFolder")
+        beginJob("Cleaning extracted folders")
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val code = OtaripperRunner.run(
+                    context = app,
+                    args = listOf("clean", "-o", workingFolder),
+                    workingDir = wd,
+                    feedStdin = "y\n",
+                    onLine = { line -> appendLog(_otaripperLog, line) }
+                )
+                appendLog(_otaripperLog, "[exit code $code]")
+                onMain { otaripperRunning = false; refreshFreeSpace() }
+            } catch (e: Throwable) {
+                appendLog(_otaripperLog, "ERROR: ${e.message}")
+                onMain { otaripperRunning = false }
+            } finally {
+                endJob()
+            }
+        }
+    }
+
+    // ---------- ARB Scan ----------
+    var arbInput by mutableStateOf("")
+        private set
+    var arbRunning by mutableStateOf(false)
+        private set
+    private var arbProcess: Process? = null
+    var deviceArbSummary by mutableStateOf<String?>(null)
+        private set
+    var deviceArbDetails by mutableStateOf<String?>(null)
+        private set
+
+    fun updateArbInput(v: String) { arbInput = v }
+    fun clearArbLog() { _arbLog.clear() }
+
+    fun pickArbInputUri(uri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val file = FileUtil.resolveUriToFile(app, uri, File(app.cacheDir, "incoming"))
+                onMain {
+                    arbInput = file.absolutePath
+                    appendLog(_arbLog, "Selected: ${file.absolutePath}")
+                }
+            } catch (e: Throwable) {
+                onMain { uiMessage = "Failed to open file: ${e.message}" }
+            }
+        }
+    }
+
+    fun runArbScan() {
+        if (arbRunning) return
+        val input = arbInput.trim()
+        if (input.isEmpty()) { uiMessage = "Select a bootloader image / OTA zip / payload.bin or enter a path/URL."; return }
+        val cwd = workingFolder.takeIf { it.isNotBlank() }?.let { File(it) }?.takeIf { it.isDirectory } ?: app.filesDir
+        arbRunning = true
+        arbProcess = null
+        appendLog(_arbLog, "── Running ARB scan: $input")
+        beginJob("Scanning ARB metadata")
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val code = OtaripperRunner.run(
+                    context = app,
+                    args = listOf("arbscan", "-n", input),
+                    workingDir = cwd,
+                    onLine = { line -> appendLog(_arbLog, line) },
+                    registerProcess = { arbProcess = it }
+                )
+                appendLog(_arbLog, "[exit code $code]")
+                onMain {
+                    arbRunning = false
+                    if (code == 0) uiMessage = "ARB scan finished." else uiMessage = "ARB scan failed (exit $code)."
+                }
+            } catch (e: Throwable) {
+                appendLog(_arbLog, "ERROR: ${e.message}")
+                onMain { arbRunning = false }
+            } finally {
+                arbProcess = null
+                endJob()
+            }
+        }
+    }
+
+    fun cancelArbScan() {
+        try { arbProcess?.destroy() } catch (_: Throwable) {}
+    }
+
+    fun scanDeviceArb() {
+        if (arbRunning) return
+        if (rootStatus != RootStatus.GRANTED) {
+            uiMessage = "Root access is required to read the bootloader ARB partition (xbl_config). Enable Superuser for Ripp-N-Flash in your root manager and tap Grant / Recheck Root Access."
+            return
+        }
+        arbRunning = true
+        arbProcess = null
+        deviceArbSummary = null
+        deviceArbDetails = null
+        appendLog(_arbLog, "── Checking device ARB on active slot")
+        beginJob("Checking device ARB")
+        viewModelScope.launch(Dispatchers.IO) {
+            var tmp: File? = null
+            try {
+                val slotOut = RootShell.run("getprop ro.boot.slot_suffix", timeoutSeconds = 10, mountMaster = false).output
+                val slot = slotOut.lines().map { it.trim() }.firstOrNull { it.startsWith("_") }.orEmpty()
+                onMain { appendLog(_arbLog, "Active slot: ${slot.ifEmpty { "default" }}") }
+                val candidates = LinkedHashSet<String>()
+                if (slot.isNotEmpty()) {
+                    candidates.add("/dev/block/by-name/xbl_config$slot")
+                    candidates.add("/dev/block/by-name/xbl$slot")
+                }
+                candidates.add("/dev/block/by-name/xbl_config")
+                candidates.add("/dev/block/by-name/xbl")
+                var foundArb: String? = null
+                var foundDetails: String? = null
+                for (dev in candidates) {
+                    val exists = RootShell.run("test -e ${RootShell.shellQuote(dev)}", timeoutSeconds = 10).code == 0
+                    if (!exists) continue
+                    onMain { appendLog(_arbLog, "Reading $dev …") }
+                    val f = File(app.cacheDir, "device_arb_scan.img")
+                    tmp = f
+                    if (f.exists()) f.delete()
+                    val proc = RootShell.openBinaryRead(dev)
+                    val errBuf = StringBuilder()
+                    val errThread = Thread {
+                        try {
+                            proc.errorStream.bufferedReader().use { br ->
+                                var line: String?
+                                while (br.readLine().also { line = it } != null) errBuf.append(line).append('\n')
+                            }
+                        } catch (_: Throwable) {}
+                    }
+                    errThread.start()
+                    try {
+                        proc.inputStream.use { input ->
+                            f.outputStream().use { output -> input.copyTo(output) }
+                        }
+                    } catch (e: Throwable) {
+                        try { proc.destroyForcibly() } catch (_: Throwable) {}
+                        onMain { appendLog(_arbLog, "Failed reading $dev: ${e.message}") }
+                        try { f.delete() } catch (_: Throwable) {}
+                        tmp = null
+                        continue
+                    }
+                    val code = proc.waitFor()
+                    errThread.join(1000)
+                    if (code != 0 || f.length() == 0L) {
+                        onMain { appendLog(_arbLog, "Could not read $dev (exit $code): ${errBuf.toString().trim()}") }
+                        try { f.delete() } catch (_: Throwable) {}
+                        tmp = null
+                        continue
+                    }
+                    val outLines = ArrayList<String>()
+                    val rc = OtaripperRunner.run(
+                        context = app,
+                        args = listOf("arbscan", "-n", f.absolutePath),
+                        workingDir = app.cacheDir,
+                        onLine = { line ->
+                            synchronized(outLines) { outLines.add(line) }
+                            appendLog(_arbLog, line)
+                        },
+                        registerProcess = { arbProcess = it }
+                    )
+                    appendLog(_arbLog, "[arbscan exit $rc]")
+                    if (rc == 0) {
+                        val full = synchronized(outLines) { outLines.joinToString("\n") }
+                        val arb = Regex("ARB Index\\s*:\\s*(\\d+)").find(full)?.groupValues?.get(1)
+                        val major = Regex("Major Version\\s*:\\s*(\\d+)").find(full)?.groupValues?.get(1)
+                        val minor = Regex("Minor Version\\s*:\\s*(\\d+)").find(full)?.groupValues?.get(1)
+                        if (arb != null) {
+                            foundArb = arb
+                            foundDetails = "Major ${major ?: "?"} • Minor ${minor ?: "?"} • source: ${dev.substringAfterLast('/')}"
+                            try { f.delete() } catch (_: Throwable) {}
+                            tmp = null
+                            break
+                        }
+                    }
+                    try { f.delete() } catch (_: Throwable) {}
+                    tmp = null
+                }
+                val arb = foundArb
+                val det = foundDetails
+                onMain {
+                    if (arb != null) {
+                        deviceArbSummary = "ARB $arb"
+                        deviceArbDetails = det
+                        appendLog(_arbLog, "✔ Device ARB index: $arb (${det ?: ""})")
+                    } else {
+                        deviceArbSummary = null
+                        deviceArbDetails = null
+                        appendLog(_arbLog, "ARB metadata not found in this device's bootloader partitions.")
+                        uiMessage = "Could not find ARB metadata on this device's bootloader partitions. You can still scan an xbl_config image or OTA zip above."
+                    }
+                    arbRunning = false
+                }
+            } catch (e: Throwable) {
+                appendLog(_arbLog, "ERROR: ${e.message}")
+                onMain { arbRunning = false; uiMessage = "Device ARB scan failed: ${e.message}" }
+            } finally {
+                try { tmp?.delete() } catch (_: Throwable) {}
+                arbProcess = null
+                endJob()
+            }
+        }
+    }
+
+    // ---------- Kernel Flasher state ----------
+    var deviceDetails by mutableStateOf<DeviceDetails?>(null)
+        private set
+    var slotA by mutableStateOf<SlotDetails?>(null)
+        private set
+    var slotB by mutableStateOf<SlotDetails?>(null)
+        private set
+    var selectedSlotSuffix by mutableStateOf("")
+        private set
+    var backups by mutableStateOf<List<BackupInfo>>(emptyList())
+        private set
+    var autoBackupBeforeFlash by mutableStateOf(true)
+        private set
+    var flasherResult by mutableStateOf<String?>(null)
+    private var lastAk3File: File? = null
+    var lastAk3Name by mutableStateOf<String?>(null)
+        private set
+
+    fun setAutoBackup(v: Boolean) { autoBackupBeforeFlash = v }
+    fun selectSlot(suffix: String) { selectedSlotSuffix = suffix }
+    fun clearFlasherLog() { _flasherLog.clear() }
+    fun clearFlasherResult() { flasherResult = null }
+
+    fun currentSlot(): SlotDetails? = when (selectedSlotSuffix) {
+        "_a" -> slotA
+        "_b" -> slotB
+        else -> slotA
+    }
+
+    private fun loadFlasherData() {
+        if (rootStatus != RootStatus.GRANTED) return
+        if (flasherRefreshing) return
+        flasherRefreshing = true
+        appendLog(_flasherLog, "Inspecting device and partitions…")
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                try {
+                    Helpers.ensurePrepared(app)
+                } catch (e: Throwable) {
+                    appendLog(_flasherLog, "Helper setup failed: ${e.message}")
+                    throw e
+                }
+                val details = FlasherManager.readDeviceDetails(app)
+                val suffixes = if (details.isAb) listOf("_a", "_b") else listOf("")
+                var a: SlotDetails? = null
+                var b: SlotDetails? = null
+                for (s in suffixes) {
+                    val d = FlasherManager.refreshSlot(app, s, details.slotSuffix)
+                    if (d.error != null) appendLog(_flasherLog, "Slot ${s.ifEmpty { "default" }}: ${d.error}")
+                    if (s == "_a" || !details.isAb) a = d else if (s == "_b") b = d
+                }
+                val bk = if (workingFolder.isNotBlank()) {
+                    try { FlasherManager.listBackups(workingFolder) } catch (_: Throwable) { emptyList() }
+                } else emptyList()
+                onMain {
+                    deviceDetails = details
+                    slotA = a
+                    slotB = b
+                    backups = bk
+                    val valid = suffixes
+                    if (selectedSlotSuffix !in valid) {
+                        selectedSlotSuffix = if (details.isAb) {
+                            if (details.slotSuffix == "_a") "_b" else "_a"
+                        } else ""
+                    }
+                    flasherRefreshing = false
+                    appendLog(_flasherLog, "Device info refreshed.")
+                }
+            } catch (e: Throwable) {
+                appendLog(_flasherLog, "Refresh error: ${e.message}")
+                onMain { flasherRefreshing = false }
+            }
+        }
+    }
+
+    fun refreshFlasher() {
+        if (rootStatus != RootStatus.GRANTED) { refreshRoot(); return }
+        loadFlasherData()
+    }
+
+    private fun refreshBackupsOnly() {
+        if (workingFolder.isBlank()) { onMain { backups = emptyList() }; return }
+        viewModelScope.launch(Dispatchers.IO) {
+            val bk = try { FlasherManager.listBackups(workingFolder) } catch (_: Throwable) { emptyList() }
+            onMain { backups = bk }
+        }
+    }
+
+    private fun loadBackupsOnly() = refreshBackupsOnly()
+
+    private fun requireRoot(): Boolean {
+        if (rootStatus != RootStatus.GRANTED) {
+            appendLog(_flasherLog, "Root access required.")
+            uiMessage = "Root access is required for Kernel Flasher actions."
+            return false
+        }
+        return true
+    }
+
+    private fun runFlasherJob(title: String, block: () -> String?) {
+        if (flasherRunning) { uiMessage = "Another Kernel Flasher job is running."; return }
+        if (!requireRoot()) return
+        flasherRunning = true
+        flasherResult = null
+        appendLog(_flasherLog, "── $title")
+        beginJob(title)
+        viewModelScope.launch(Dispatchers.IO) {
+            var result: String? = null
+            try {
+                result = block()
+            } catch (e: Throwable) {
+                appendLog(_flasherLog, "ERROR: ${e.message}")
+                result = "Failed: ${e.message}"
+            } finally {
+                val finalResult = result
+                onMain {
+                    flasherRunning = false
+                    if (finalResult != null) flasherResult = finalResult
+                }
+                endJob()
+            }
+        }
+    }
+
+    private fun autoBackupParts(parts: Set<String>, slot: SlotDetails): Boolean {
+        if (!autoBackupBeforeFlash) return true
+        if (workingFolder.isBlank()) {
+            appendLog(_flasherLog, "Working folder not set; skipping auto-backup.")
+            return true
+        }
+        val available = slot.availablePartitions.map { it.name }.toSet()
+        val toBackup = parts.filter { it in available }.toSet()
+        if (toBackup.isEmpty()) return true
+        appendLog(_flasherLog, "Auto-backup before flash: ${toBackup.joinToString(", ")}")
+        FlasherManager.createBackup(
+            app, workingFolder, slot, toBackup,
+            log = { appendLog(_flasherLog, it) },
+            onProgress = null
+        )
+        refreshBackupsOnly()
+        return true
+    }
+
+    fun flashAk3Uri(uri: Uri, useMkbootfs: Boolean) {
+        if (!requireRoot()) return
+        if (flasherRunning) { uiMessage = "Another Kernel Flasher job is running."; return }
+        viewModelScope.launch(Dispatchers.IO) {
+            var file: File? = null
+            var temp = false
+            try {
+                file = FileUtil.resolveUriToFile(app, uri, File(app.cacheDir, "incoming"))
+                temp = file.absolutePath.startsWith(app.cacheDir.absolutePath)
+                val f = file
+                onMain { lastAk3Name = f.name }
+                runFlasherJobOnCurrentThread("Flashing AK3 zip ${f.name}", f, temp, useMkbootfs)
+            } catch (e: Throwable) {
+                onMain { uiMessage = "Failed to open AK3 zip: ${e.message}" }
+            }
+        }
+    }
+
+    private fun runFlasherJobOnCurrentThread(title: String, zip: File, temp: Boolean, useMkbootfs: Boolean) {
+        val slot = currentSlot()
+        val details = deviceDetails
+        if (slot == null || details == null) { uiMessage = "Device info not ready yet."; return }
+        flasherRunning = true
+        flasherResult = null
+        appendLog(_flasherLog, "── $title")
+        beginJob(title)
+        var result: String? = null
+        try {
+            lastAk3File = zip
+            val parts = setOf("boot", "dtbo", "init_boot", "recovery", "vbmeta", "vendor_boot", "vendor_kernel_boot")
+            if (autoBackupBeforeFlash) autoBackupParts(parts, slot)
+            val ok = FlasherManager.flashAk3(
+                context = app,
+                workingFolder = workingFolder.takeIf { it.isNotBlank() },
+                zip = zip,
+                slotSuffix = selectedSlotSuffix,
+                activeSuffix = details.slotSuffix,
+                useMkbootfs = useMkbootfs,
+                log = { appendLog(_flasherLog, it) },
+                autoBackup = false,
+                slot = slot,
+            )
+            if (ok) {
+                result = if (selectedSlotSuffix != details.slotSuffix && details.isAb) {
+                    "AK3 flashed to inactive slot ${selectedSlotSuffix.ifEmpty { "" }}. Active slot was NOT changed — switch slots or use the system updater before rebooting."
+                } else "AK3 zip flashed successfully."
+            } else result = "Failed to flash AK3 zip. Check the log."
+            if (ok) {
+                appendLog(_flasherLog, "Refreshing slot info…")
+                val refreshed = FlasherManager.refreshSlot(app, selectedSlotSuffix, details.slotSuffix)
+                onMain {
+                    if (selectedSlotSuffix == "_b") slotB = refreshed else slotA = refreshed
+                }
+            }
+        } catch (e: Throwable) {
+            appendLog(_flasherLog, "ERROR: ${e.message}")
+            result = "Failed: ${e.message}"
+        } finally {
+            if (temp) try { zip.delete() } catch (_: Throwable) {}
+            val finalResult = result
+            onMain {
+                flasherRunning = false
+                if (finalResult != null) flasherResult = finalResult
+            }
+            endJob()
+        }
+    }
+
+    fun flashAk3FromBackup(backup: BackupInfo) {
+        if (workingFolder.isBlank()) { uiMessage = "Select a working folder first."; return }
+        val file = File("$workingFolder/KernelFlasher/backups/${backup.name}/${backup.filename ?: "ak3.zip"}")
+        if (!file.exists()) { uiMessage = "Backup AK3 zip not found."; return }
+        runFlasherJob("Flashing AK3 zip from backup ${backup.name}") {
+            val slot = currentSlot() ?: throw IllegalStateException("Slot info not ready")
+            val details = deviceDetails ?: throw IllegalStateException("Device info not ready")
+            lastAk3File = file
+            onMain { lastAk3Name = file.name }
+            val ok = FlasherManager.flashAk3(
+                app, workingFolder, file, selectedSlotSuffix, details.slotSuffix, false,
+                { appendLog(_flasherLog, it) }, null, false, slot
+            )
+            if (ok) "AK3 zip flashed successfully." else "Failed to flash AK3 zip."
+        }
+    }
+
+    fun saveLastAk3AsBackup() {
+        val f = lastAk3File
+        if (f == null || !f.exists()) { uiMessage = "No AK3 zip from this session available."; return }
+        if (workingFolder.isBlank()) { uiMessage = "Select a working folder first."; return }
+        runFlasherJob("Saving AK3 zip as backup") {
+            val slot = currentSlot() ?: throw IllegalStateException("Slot info not ready")
+            FlasherManager.backupAk3Zip(app, workingFolder, slot, f) { appendLog(_flasherLog, it) }
+            refreshBackupsOnly()
+            "AK3 zip saved as backup."
+        }
+    }
+
+    fun flashImageUri(partition: String, uri: Uri) {
+        if (!requireRoot()) return
+        if (flasherRunning) { uiMessage = "Another Kernel Flasher job is running."; return }
+        viewModelScope.launch(Dispatchers.IO) {
+            var file: File? = null
+            var temp = false
+            try {
+                file = FileUtil.resolveUriToFile(app, uri, File(app.cacheDir, "incoming"))
+                temp = file.absolutePath.startsWith(app.cacheDir.absolutePath)
+                val f = file
+                val slot = currentSlot()
+                val details = deviceDetails
+                if (slot == null || details == null) { onMain { uiMessage = "Device info not ready." }; return@launch }
+                flasherRunning = true
+                flasherResult = null
+                appendLog(_flasherLog, "── Flashing $partition to slot ${selectedSlotSuffix.ifEmpty { "default" }} (${f.name})")
+                beginJob("Flashing $partition")
+                var result: String? = null
+                try {
+                    if (autoBackupBeforeFlash) autoBackupParts(setOf(partition), slot)
+                    val hash = FlasherManager.flashImageFile(
+                        app, f, partition, selectedSlotSuffix,
+                        log = { appendLog(_flasherLog, it) },
+                        onProgress = null
+                    )
+                    appendLog(_flasherLog, "Flash complete (SHA-256 $hash).")
+                    result = "$partition flashed to slot ${selectedSlotSuffix.ifEmpty { "default" }}."
+                    if (selectedSlotSuffix != details.slotSuffix && details.isAb) {
+                        result = "$partition flashed to inactive slot ${selectedSlotSuffix.ifEmpty { "" }}. Active slot unchanged."
+                    }
+                } catch (e: Throwable) {
+                    appendLog(_flasherLog, "ERROR: ${e.message}")
+                    result = "Failed: ${e.message}"
+                } finally {
+                    if (temp) try { f.delete() } catch (_: Throwable) {}
+                    val finalResult = result
+                    onMain {
+                        flasherRunning = false
+                        if (finalResult != null) flasherResult = finalResult
+                    }
+                    endJob()
+                }
+            } catch (e: Throwable) {
+                onMain { uiMessage = "Failed to open image: ${e.message}" }
+            }
+        }
+    }
+
+    fun flashKsuDriverUri(uri: Uri) {
+        if (!requireRoot()) return
+        if (flasherRunning) { uiMessage = "Another Kernel Flasher job is running."; return }
+        viewModelScope.launch(Dispatchers.IO) {
+            var file: File? = null
+            var temp = false
+            try {
+                file = FileUtil.resolveUriToFile(app, uri, File(app.cacheDir, "incoming"))
+                temp = file.absolutePath.startsWith(app.cacheDir.absolutePath)
+                val f = file
+                val slot = currentSlot() ?: run { onMain { uiMessage = "Device info not ready." }; return@launch }
+                val details = deviceDetails ?: run { onMain { uiMessage = "Device info not ready." }; return@launch }
+                flasherRunning = true
+                flasherResult = null
+                appendLog(_flasherLog, "── Flashing KernelSU LKM driver ${f.name}")
+                beginJob("Patching boot with KernelSU")
+                var result: String? = null
+                try {
+                    val ok = FlasherManager.flashKsuDriver(
+                        app, workingFolder.takeIf { it.isNotBlank() }, f, slot, details.slotSuffix,
+                        { appendLog(_flasherLog, it) }
+                    )
+                    result = if (ok) "KernelSU driver flashed successfully." else "KernelSU driver flash failed."
+                } catch (e: Throwable) {
+                    appendLog(_flasherLog, "ERROR: ${e.message}")
+                    result = "Failed: ${e.message}"
+                } finally {
+                    if (temp) try { f.delete() } catch (_: Throwable) {}
+                    val finalResult = result
+                    onMain {
+                        flasherRunning = false
+                        if (finalResult != null) flasherResult = finalResult
+                    }
+                    endJob()
+                }
+            } catch (e: Throwable) {
+                onMain { uiMessage = "Failed to open driver: ${e.message}" }
+            }
+        }
+    }
+
+    fun backupSelected(partitions: Set<String>) {
+        if (workingFolder.isBlank()) { uiMessage = "Select a working folder first."; return }
+        if (partitions.isEmpty()) { uiMessage = "Select at least one partition."; return }
+        runFlasherJob("Backing up selected partitions") {
+            val slot = currentSlot() ?: throw IllegalStateException("Slot info not ready")
+            val info = FlasherManager.createBackup(
+                app, workingFolder, slot, partitions,
+                log = { appendLog(_flasherLog, it) },
+                onProgress = null
+            )
+            refreshBackupsOnly()
+            "Backup ${info.name} saved."
+        }
+    }
+
+    fun restoreBackup(backup: BackupInfo, partitions: Set<String>) {
+        if (workingFolder.isBlank()) { uiMessage = "Select a working folder first."; return }
+        if (partitions.isEmpty()) { uiMessage = "Select at least one partition to restore."; return }
+        runFlasherJob("Restoring backup ${backup.name}") {
+            val details = deviceDetails ?: throw IllegalStateException("Device info not ready")
+            FlasherManager.restoreBackup(
+                app, workingFolder, backup, selectedSlotSuffix, partitions,
+                log = { appendLog(_flasherLog, it) },
+                onProgress = null
+            )
+            val refreshed = FlasherManager.refreshSlot(app, selectedSlotSuffix, details.slotSuffix)
+            onMain { if (selectedSlotSuffix == "_b") slotB = refreshed else slotA = refreshed }
+            "Backup ${backup.name} restored."
+        }
+    }
+
+    fun deleteBackup(backup: BackupInfo) {
+        if (workingFolder.isBlank()) return
+        if (flasherRunning) return
+        runFlasherJob("Deleting backup ${backup.name}") {
+            FlasherManager.deleteBackup(workingFolder, backup)
+            refreshBackupsOnly()
+            "Backup ${backup.name} deleted."
+        }
+    }
+
+    fun vendorDlkmAction(action: String) {
+        runFlasherJob("Vendor DLKM: $action") {
+            val details = deviceDetails ?: throw IllegalStateException("Device info not ready")
+            FlasherManager.vendorDlkmAction(app, selectedSlotSuffix, action) { appendLog(_flasherLog, it) }
+            val refreshed = FlasherManager.refreshSlot(app, selectedSlotSuffix, details.slotSuffix)
+            onMain { if (selectedSlotSuffix == "_b") slotB = refreshed else slotA = refreshed }
+            "vendor_dlkm $action done."
+        }
+    }
+
+    fun switchActiveSlot() {
+        val details = deviceDetails ?: return
+        if (!details.isAb) { uiMessage = "Device is not A/B."; return }
+        val target = if (details.slotSuffix == "_a") "b" else "a"
+        runFlasherJob("Switching active slot to $target") {
+            val ok = FlasherManager.switchSlot(app, target) { appendLog(_flasherLog, it) }
+            if (ok) "Active slot set to $target (takes effect on next boot)." else "Failed to switch slot."
+        }
+    }
+
+    fun saveToolLog(tool: String) {
+        if (workingFolder.isBlank()) { uiMessage = "Select a working folder first."; return }
+        runFlasherJob("Saving $tool log") {
+            val path = when (tool) {
+                "dmesg" -> FlasherManager.saveDmesg(workingFolder) { appendLog(_flasherLog, it) }
+                "logcat" -> FlasherManager.saveLogcat(workingFolder) { appendLog(_flasherLog, it) }
+                "ramoops" -> FlasherManager.saveRamoops(workingFolder) { appendLog(_flasherLog, it) }
+                else -> throw IllegalArgumentException("Unknown log type")
+            }
+            "Saved to $path"
+        }
+    }
+
+    fun saveFlasherLog() {
+        if (workingFolder.isBlank()) { uiMessage = "Select a working folder first."; return }
+        try {
+            val path = FlasherManager.saveTextLog(workingFolder, "flasher-log", _flasherLog.joinToString("\n"))
+            appendLog(_flasherLog, "Log saved to $path")
+            uiMessage = "Log saved to $path"
+        } catch (e: Throwable) {
+            uiMessage = "Failed to save log: ${e.message}"
+        }
+    }
+
+    fun saveExtractorLog() {
+        if (workingFolder.isBlank()) { uiMessage = "Select a working folder first."; return }
+        try {
+            val path = FlasherManager.saveTextLog(workingFolder, "otaripper-log", _otaripperLog.joinToString("\n"))
+            uiMessage = "Log saved to $path"
+        } catch (e: Throwable) {
+            uiMessage = "Failed to save log: ${e.message}"
+        }
+    }
+
+    fun reboot(destination: String) {
+        if (!requireRoot()) return
+        appendLog(_flasherLog, "Rebooting to ${if (destination == "system") "system" else destination}…")
+        FlasherManager.reboot(destination)
+        flasherResult = "Reboot requested (${if (destination == "system") "system" else destination})."
+    }
+
+    // ---------- Updates state ----------
+    private val _updateLog = mutableStateListOf<String>()
+    val updateLog: List<String> get() = _updateLog
+    var updateRunning by mutableStateOf(false)
+        private set
+    var helperStatus by mutableStateOf("")
+        private set
+    var apkUpdateSource by mutableStateOf(prefs.getString("apk_update_source", "").orEmpty())
+        private set
+
+    fun clearUpdateLog() { _updateLog.clear() }
+    fun updateApkSource(v: String) {
+        apkUpdateSource = v
+        prefs.edit().putString("apk_update_source", v).apply()
+    }
+
+    fun refreshUpdateInfo() {
+        helperStatus = UpdateManager.helperStatus(app)
+    }
+
+    fun restoreBundledHelpers() {
+        if (updateRunning) return
+        try {
+            UpdateManager.restoreBundledHelpers(app)
+            refreshUpdateInfo()
+            appendLog(_updateLog, "Restored bundled KernelFlasher helpers.")
+            uiMessage = "Bundled helpers restored."
+        } catch (e: Throwable) {
+            uiMessage = "Failed to restore helpers: ${e.message}"
+        }
+    }
+
+    fun updateKernelFlasherHelpers() {
+        if (updateRunning) { uiMessage = "An update task is already running."; return }
+        updateRunning = true
+        appendLog(_updateLog, "── Updating KernelFlasher helpers")
+        beginJob("Updating KernelFlasher helpers")
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val msg = UpdateManager.updateHelpers(
+                    app,
+                    log = { appendLog(_updateLog, it) }
+                )
+                refreshUpdateInfo()
+                appendLog(_updateLog, msg)
+                onMain { updateRunning = false; uiMessage = msg }
+            } catch (e: Throwable) {
+                appendLog(_updateLog, "ERROR: ${e.message}")
+                onMain { updateRunning = false; uiMessage = "Helper update failed: ${e.message}" }
+            } finally {
+                endJob()
+            }
+        }
+    }
+
+    fun downloadAndInstallApkUpdate() {
+        if (updateRunning) { uiMessage = "An update task is already running."; return }
+        if (apkUpdateSource.isBlank()) {
+            uiMessage = "Enter a GitHub repo (owner/repo) or a direct APK URL."
+            return
+        }
+        updateRunning = true
+        var lastProgressLog = 0L
+        appendLog(_updateLog, "── Checking APK update: ${apkUpdateSource.trim()}")
+        beginJob("Downloading Ripp-N-Flash update")
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val (file, label) = UpdateManager.downloadApkUpdate(
+                    app,
+                    apkUpdateSource,
+                    log = { appendLog(_updateLog, it) },
+                    onProgress = { done, total ->
+                        val mb = done / (1024 * 1024)
+                        if (mb != lastProgressLog) {
+                            lastProgressLog = mb
+                            if (total > 0) appendLog(_updateLog, "Downloaded $mb / ${total / (1024 * 1024)} MiB")
+                            else appendLog(_updateLog, "Downloaded $mb MiB")
+                        }
+                    }
+                )
+                appendLog(_updateLog, "Saved update to ${file.absolutePath} ($label)")
+                val started = UpdateManager.installApk(app, file)
+                onMain {
+                    updateRunning = false
+                    if (started) {
+                        uiMessage = "Update $label downloaded. Confirm installation in the Android installer."
+                    } else {
+                        uiMessage = "Allow 'Install unknown apps' for Ripp-N-Flash, then tap Download & Install again."
+                    }
+                }
+            } catch (e: Throwable) {
+                appendLog(_updateLog, "ERROR: ${e.message}")
+                onMain { updateRunning = false; uiMessage = "Update failed: ${e.message}" }
+            } finally {
+                endJob()
+            }
+        }
+    }
+}

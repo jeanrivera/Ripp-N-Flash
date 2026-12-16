@@ -1,7 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Ripp-N-Flash</string>
-
-    <!-- Common -->
     <string name="ok">ОК</string>
     <string name="cancel">Отмена</string>
     <string name="done">Готово</string>
@@ -18,8 +17,6 @@
     <string name="on">ВКЛ</string>
     <string name="off">ВЫКЛ</string>
     <string name="dismiss">Скрыть</string>
-
-    <!-- Theme / font / language -->
     <string name="theme_system">Системная</string>
     <string name="theme_light">Светлая</string>
     <string name="theme_dark">Тёмная</string>
@@ -38,13 +35,9 @@
     <string name="theme_label">Тема</string>
     <string name="font_label">Шрифт</string>
     <string name="language_label">Язык</string>
-
-    <!-- Root chip -->
     <string name="root_chip_granted">ROOT ✓</string>
     <string name="root_chip_denied">ROOT 🔒</string>
     <string name="root_chip_checking">ROOT …</string>
-
-    <!-- App root / navigation -->
     <string name="no_working_folder_top">Рабочая папка не выбрана</string>
     <string name="tab_extractor">Извлечение</string>
     <string name="tab_arb">ARB-скан</string>
@@ -54,8 +47,6 @@
     <string name="waiting_output">Ожидание вывода…</string>
     <string name="folder_not_writable">Нет прямого доступа для записи в эту папку. Предоставьте доступ ко всем файлам и выберите папку во внутренней памяти (например, Download или новую папку Ripp-N-Flash).</string>
     <string name="grant_all_files">Разрешить доступ ко всем файлам</string>
-
-    <!-- Working folder -->
     <string name="working_folder_title">Рабочая папка</string>
     <string name="working_folder_none">Папка не выбрана. Она нужна для извлечения, резервных копий и журналов.</string>
     <string name="available_storage">Доступно в хранилище</string>
@@ -63,8 +54,6 @@
     <string name="select_working_folder">Выбрать рабочую папку</string>
     <string name="change_working_folder">Сменить рабочую папку</string>
     <string name="all_files_needed">Нужен доступ ко всем файлам, чтобы приложение могло напрямую записывать в выбранную папку.</string>
-
-    <!-- Extractor -->
     <string name="clean_confirm_title">Удалить извлечённые папки?</string>
     <string name="clean_confirm_text">Будут удалены все папки, начинающиеся с extracted_, в:\n%1$s</string>
     <string name="ota_input">Входной OTA-файл</string>
@@ -95,8 +84,6 @@
     <string name="sanity_check">Быстрые проверки целостности</string>
     <string name="show_stats">Показывать время и скорость</string>
     <string name="clean_folders">Удалить папки extracted_*</string>
-
-    <!-- ARB -->
     <string name="arb_scan_title">Qualcomm ARB-скан</string>
     <string name="arb_scan_desc">Сканирует образ загрузчика, OTA .zip, payload.bin, папку EDL или URL на наличие метаданных OEM anti-rollback. Root не требуется.</string>
     <string name="file_path_or_url">Путь к файлу или URL</string>
@@ -113,8 +100,6 @@
     <string name="check_device_arb">Проверить ARB устройства</string>
     <string name="current_device_arb">Текущий ARB устройства</string>
     <string name="result">Результат</string>
-
-    <!-- About / Updates -->
     <string name="about_title">О Ripp-N-Flash</string>
     <string name="about_desc">Извлечение Android OTA (без root) + прошивка ядра с проверкой root. Версия %1$s (сборка %2$d).</string>
     <string name="credits">Благодарности</string>
@@ -146,8 +131,6 @@
     <string name="update_apk_source">GitHub-репозиторий (owner/repo) или прямая ссылка на APK</string>
     <string name="update_apk_button">Скачать и установить обновление APK</string>
     <string name="update_log_title">Журнал обновлений</string>
-
-    <!-- Flasher dialogs -->
     <string name="confirm_ak3_title">Подтвердить прошивку AK3</string>
     <string name="confirm_ak3_text">Прошить AnyKernel3 zip в слот %1$s?</string>
     <string name="mode_mkbootfs">Режим: вариант mkbootfs</string>
@@ -168,8 +151,6 @@
     <string name="reboot_title">Перезагрузить устройство?</string>
     <string name="reboot_to">Перезагрузить в режим %1$s?</string>
     <string name="reboot">Перезагрузка</string>
-
-    <!-- Flasher cards -->
     <string name="device_title">Устройство</string>
     <string name="inspecting">Проверка устройства и разделов…</string>
     <string name="model">Модель</string>
@@ -250,15 +231,11 @@
     <string name="root_locked_title">🔒 Требуется root-доступ</string>
     <string name="root_locked_desc">Функции Kernel Flasher неактивны и отображаются серыми до подтверждения root-доступа (uid 0 через su). Извлечение и ARB-скан Ripp-N-Flash работают без root.</string>
     <string name="root_denied_hint">Если root отклонён: в KernelSU Next откройте Superuser -&gt; Ripp-N-Flash -&gt; включите Superuser (и оставьте включённой SU compatibility); в Magisk/APatch подтвердите запрос root, затем нажмите кнопку ниже.</string>
-
-    <!-- Reboot destinations -->
     <string name="reboot_system">Система</string>
     <string name="reboot_recovery">Recovery</string>
     <string name="reboot_bootloader">Загрузчик</string>
     <string name="reboot_download">Download</string>
     <string name="reboot_edl">EDL</string>
-
-    <!-- ViewModel messages -->
     <string name="msg_select_ota">Сначала выберите OTA .zip / payload.bin или введите URL.</string>
     <string name="msg_failed_open_file">Не удалось открыть файл: %1$s</string>
     <string name="msg_select_folder_first">Сначала выберите рабочую папку.</string>
@@ -312,8 +289,6 @@
     <string name="msg_update_ready">Обновление %1$s загружено. Подтвердите установку в установщике Android.</string>
     <string name="msg_allow_unknown_sources">Разрешите «Установка неизвестных приложений» для Ripp-N-Flash, затем снова нажмите «Скачать и установить обновление APK».</string>
     <string name="msg_update_failed">Ошибка обновления: %1$s</string>
-
-    <!-- Update manager statuses -->
     <string name="helpers_bundled">Используются встроенные компоненты KernelFlasher</string>
     <string name="helpers_updated">Компоненты обновлены: %1$s (%2$s@%3$s)</string>
     <string name="helpers_updated_short">Используются обновлённые компоненты</string>
@@ -336,4 +311,9 @@
     <string name="lang_arabic">العربية</string>
     <string name="lang_indonesian">Bahasa Indonesia</string>
     <string name="lang_traditional_chinese">繁體中文</string>
+    <string name="arb_scan_warning">Примечание: на более новых прошивках OPPO/OnePlus ARB из xbl_config может не отражать дополнительную защиту от отката на уровне ядра/TrustZone (RPMB).</string>
+    <string name="kernel_arb_detected_title">⚠ Обнаружен механизм ARB на уровне ядра</string>
+    <string name="kernel_arb_detected_desc">Эта прошивка также применяет защиту от отката через TrustZone/RPMB (update_arb / qcom_scm_update_rollback_version). Индекс ARB выше — это только ARB загрузчика из xbl_config; порог отката TrustZone/RPMB невозможно прочитать из Android, и он может быть выше. Не понижайте версию, полагаясь только на этот индекс.</string>
+    <string name="kernel_arb_not_detected">ARB уровня ядра (TZ/RPMB): в текущем ядре не обнаружен (выше показан ARB из xbl_config).</string>
+    <string name="kernel_arb_evidence">Обнаружено через: %1$s</string>
 </resources>

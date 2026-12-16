@@ -470,6 +470,10 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         private set
     var deviceArbDetails by mutableStateOf<String?>(null)
         private set
+    var deviceKernelArbDetected by mutableStateOf<Boolean?>(null)
+        private set
+    var deviceKernelArbEvidence by mutableStateOf<String?>(null)
+        private set
 
     fun updateArbInput(v: String) { arbInput = v }
     fun clearArbLog() { _arbLog.clear() }
@@ -535,6 +539,8 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         arbProcess = null
         deviceArbSummary = null
         deviceArbDetails = null
+        deviceKernelArbDetected = null
+        deviceKernelArbEvidence = null
         appendLog(_arbLog, "── Checking device ARB on active slot")
         beginJob("Checking device ARB")
         viewModelScope.launch(Dispatchers.IO) {
@@ -543,6 +549,32 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 val slotOut = RootShell.run("getprop ro.boot.slot_suffix", timeoutSeconds = 10, mountMaster = false).output
                 val slot = slotOut.lines().map { it.trim() }.firstOrNull { it.startsWith("_") }.orEmpty()
                 onMain { appendLog(_arbLog, "Active slot: ${slot.ifEmpty { "default" }}") }
+
+                // Read-only detection of Oppo/OnePlus kernel-level ARB (TrustZone/RPMB rollback).
+                // NEVER write to /sys/kernel/dload/update_arb: writing 1 advances the TZ rollback version.
+                onMain { appendLog(_arbLog, "Checking kernel-level ARB mechanism (read-only)…") }
+                val kernelEvidence = ArrayList<String>()
+                if (RootShell.run("test -e /sys/kernel/dload/update_arb", timeoutSeconds = 10).code == 0) {
+                    kernelEvidence.add("/sys/kernel/dload/update_arb")
+                }
+                val kallOut = RootShell.run(
+                    "grep -E -m2 '(qcom_scm_update_rollback_version|update_arb_store)' /proc/kallsyms 2>/dev/null",
+                    timeoutSeconds = 15
+                ).output
+                for (sym in listOf("qcom_scm_update_rollback_version", "update_arb_store")) {
+                    if (kallOut.contains(sym)) kernelEvidence.add(sym)
+                }
+                val kernelDetected = kernelEvidence.isNotEmpty()
+                val kernelEvidenceText = if (kernelDetected) kernelEvidence.joinToString(", ") else null
+                onMain {
+                    deviceKernelArbDetected = kernelDetected
+                    deviceKernelArbEvidence = kernelEvidenceText
+                    if (kernelDetected) {
+                        appendLog(_arbLog, "Kernel-level ARB detected: $kernelEvidenceText")
+                    } else {
+                        appendLog(_arbLog, "Kernel-level ARB not detected in current kernel.")
+                    }
+                }
                 val candidates = LinkedHashSet<String>()
                 if (slot.isNotEmpty()) {
                     candidates.add("/dev/block/by-name/xbl_config$slot")

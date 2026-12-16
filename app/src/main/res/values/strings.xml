@@ -1,7 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Ripp-N-Flash</string>
-
-    <!-- Common -->
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
     <string name="done">Done</string>
@@ -18,8 +17,6 @@
     <string name="on">ON</string>
     <string name="off">OFF</string>
     <string name="dismiss">Dismiss</string>
-
-    <!-- Theme / font / language -->
     <string name="theme_system">System default</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
@@ -38,13 +35,9 @@
     <string name="theme_label">Theme</string>
     <string name="font_label">Font</string>
     <string name="language_label">Language</string>
-
-    <!-- Root chip -->
     <string name="root_chip_granted">ROOT ✓</string>
     <string name="root_chip_denied">ROOT 🔒</string>
     <string name="root_chip_checking">ROOT …</string>
-
-    <!-- App root / navigation -->
     <string name="no_working_folder_top">No working folder selected</string>
     <string name="tab_extractor">Extractor</string>
     <string name="tab_arb">ARB Scan</string>
@@ -54,8 +47,6 @@
     <string name="waiting_output">Waiting for output…</string>
     <string name="folder_not_writable">That folder is not writable via a direct path. Please grant All Files Access and select a folder on internal storage (e.g. Download or a new Ripp-N-Flash folder).</string>
     <string name="grant_all_files">Grant All Files Access</string>
-
-    <!-- Working folder -->
     <string name="working_folder_title">Working Folder</string>
     <string name="working_folder_none">No folder selected. Required before extracting or saving backups/logs.</string>
     <string name="available_storage">Available storage</string>
@@ -63,8 +54,6 @@
     <string name="select_working_folder">Select Working Folder</string>
     <string name="change_working_folder">Change Working Folder</string>
     <string name="all_files_needed">All Files Access is needed so the app can write directly to the folder you choose.</string>
-
-    <!-- Extractor -->
     <string name="clean_confirm_title">Clean extracted folders?</string>
     <string name="clean_confirm_text">This removes every folder starting with extracted_ inside:\n%1$s</string>
     <string name="ota_input">OTA Input</string>
@@ -95,8 +84,6 @@
     <string name="sanity_check">Sanity checks</string>
     <string name="show_stats">Show timing / speed stats</string>
     <string name="clean_folders">Clean extracted_* folders</string>
-
-    <!-- ARB -->
     <string name="arb_scan_title">Qualcomm ARB Scan</string>
     <string name="arb_scan_desc">Scans a bootloader image, OTA .zip, payload.bin, EDL folder, or remote URL for OEM anti-rollback metadata. No root required.</string>
     <string name="file_path_or_url">File path or URL</string>
@@ -113,8 +100,6 @@
     <string name="check_device_arb">Check Device ARB</string>
     <string name="current_device_arb">Current device ARB</string>
     <string name="result">Result</string>
-
-    <!-- About / Updates -->
     <string name="about_title">About Ripp-N-Flash</string>
     <string name="about_desc">Android OTA extractor (root-free) + root-gated kernel flasher. Version %1$s (build %2$d).</string>
     <string name="credits">Credits</string>
@@ -146,8 +131,6 @@
     <string name="update_apk_source">GitHub repo (owner/repo) or direct APK URL</string>
     <string name="update_apk_button">Download &amp; Install APK Update</string>
     <string name="update_log_title">Update Log</string>
-
-    <!-- Flasher dialogs -->
     <string name="confirm_ak3_title">Confirm AK3 flash</string>
     <string name="confirm_ak3_text">Flash AnyKernel3 zip to slot %1$s?</string>
     <string name="mode_mkbootfs">Mode: mkbootfs variant</string>
@@ -159,7 +142,7 @@
     <string name="confirm_ksu_title">Confirm KernelSU LKM flash</string>
     <string name="confirm_ksu_text">Patch the ramdisk with this kernelsu.ko driver and flash it to slot %1$s?</string>
     <string name="confirm_ak3_backup_title">Flash AK3 backup</string>
-    <string name="confirm_ak3_backup_text">Flash saved AK3 zip "%1$s" from backup %2$s to slot %3$s?</string>
+    <string name="confirm_ak3_backup_text">Flash saved AK3 zip \"%1$s\" from backup %2$s to slot %3$s?</string>
     <string name="restore_backup_title">Restore backup</string>
     <string name="restore_backup_text">Select partitions to restore from %1$s to slot %2$s:</string>
     <string name="hashes_verified_note">Hashes are verified before restoring.</string>
@@ -168,8 +151,6 @@
     <string name="reboot_title">Reboot device?</string>
     <string name="reboot_to">Reboot to %1$s?</string>
     <string name="reboot">Reboot</string>
-
-    <!-- Flasher cards -->
     <string name="device_title">Device</string>
     <string name="inspecting">Inspecting device and partitions…</string>
     <string name="model">Model</string>
@@ -250,15 +231,11 @@
     <string name="root_locked_title">🔒 Root access required</string>
     <string name="root_locked_desc">Kernel Flasher options are greyed out and disabled until the app confirms root access (uid 0 via su). Ripp-N-Flash extraction and ARB scan work without root.</string>
     <string name="root_denied_hint">If root is denied: on KernelSU Next open Superuser -&gt; Ripp-N-Flash -&gt; enable Superuser (and keep SU compatibility enabled); on Magisk/APatch approve the root request, then tap below.</string>
-
-    <!-- Reboot destinations -->
     <string name="reboot_system">System</string>
     <string name="reboot_recovery">Recovery</string>
     <string name="reboot_bootloader">Bootloader</string>
     <string name="reboot_download">Download</string>
     <string name="reboot_edl">EDL</string>
-
-    <!-- ViewModel messages -->
     <string name="msg_select_ota">Select an OTA zip / payload.bin or enter a URL first.</string>
     <string name="msg_failed_open_file">Failed to open file: %1$s</string>
     <string name="msg_select_folder_first">Select a working folder first.</string>
@@ -312,8 +289,6 @@
     <string name="msg_update_ready">Update %1$s downloaded. Confirm installation in the Android installer.</string>
     <string name="msg_allow_unknown_sources">Allow \'Install unknown apps\' for Ripp-N-Flash, then tap Download &amp; Install again.</string>
     <string name="msg_update_failed">Update failed: %1$s</string>
-
-    <!-- Update manager statuses -->
     <string name="helpers_bundled">Bundled KernelFlasher helpers in use</string>
     <string name="helpers_updated">Helpers updated: %1$s (%2$s@%3$s)</string>
     <string name="helpers_updated_short">Updated helpers in use</string>
@@ -336,4 +311,9 @@
     <string name="lang_arabic">العربية</string>
     <string name="lang_indonesian">Bahasa Indonesia</string>
     <string name="lang_traditional_chinese">繁體中文</string>
+    <string name="arb_scan_warning">Note: on newer OPPO/OnePlus firmware, xbl_config ARB may not reflect additional kernel/TrustZone (RPMB) rollback protection.</string>
+    <string name="kernel_arb_detected_title">⚠ Kernel-level ARB mechanism detected</string>
+    <string name="kernel_arb_detected_desc">This firmware also enforces rollback via TrustZone/RPMB (update_arb / qcom_scm_update_rollback_version). The ARB index above is only the xbl_config bootloader ARB; the TrustZone/RPMB rollback floor cannot be read from Android and may be higher. Do not downgrade based only on this index.</string>
+    <string name="kernel_arb_not_detected">Kernel-level ARB (TZ/RPMB): not detected in current kernel (xbl_config ARB shown above).</string>
+    <string name="kernel_arb_evidence">Detected via: %1$s</string>
 </resources>

@@ -311,4 +311,9 @@
     <string name="lang_arabic">العربية</string>
     <string name="lang_indonesian">Bahasa Indonesia</string>
     <string name="lang_traditional_chinese">繁體中文</string>
+    <string name="arb_scan_warning">ملاحظة: في برامج OPPO/OnePlus الثابتة الأحدث، قد لا يعكس ARB في xbl_config حماية إضافية من التراجع على مستوى النواة/TrustZone (RPMB).</string>
+    <string name="kernel_arb_detected_title">⚠ تم اكتشاف آلية ARB على مستوى النواة</string>
+    <string name="kernel_arb_detected_desc">يفرض هذا البرنامج الثابت أيضًا الحماية من التراجع عبر TrustZone/RPMB (update_arb / qcom_scm_update_rollback_version). مؤشر ARB أعلاه هو فقط ARB لمحمل الإقلاع من xbl_config؛ لا يمكن قراءة حد التراجع في TrustZone/RPMB من Android وقد يكون أعلى. لا تقم بالتخفيض بناءً على هذا المؤشر فقط.</string>
+    <string name="kernel_arb_not_detected">ARB على مستوى النواة (TZ/RPMB): لم يتم اكتشافه في النواة الحالية (يظهر ARB من xbl_config أعلاه).</string>
+    <string name="kernel_arb_evidence">تم الاكتشاف عبر: %1$s</string>
 </resources>

@@ -311,4 +311,9 @@
     <string name="lang_arabic">العربية</string>
     <string name="lang_indonesian">Bahasa Indonesia</string>
     <string name="lang_traditional_chinese">繁體中文</string>
+    <string name="arb_scan_warning">Hinweis: Bei neuerer OPPO/OnePlus-Firmware spiegelt das xbl_config-ARB möglicherweise nicht den zusätzlichen Kernel-/TrustZone-Rollback-Schutz (RPMB) wider.</string>
+    <string name="kernel_arb_detected_title">⚠ ARB-Mechanismus auf Kernel-Ebene erkannt</string>
+    <string name="kernel_arb_detected_desc">Diese Firmware erzwingt außerdem Rollback-Schutz über TrustZone/RPMB (update_arb / qcom_scm_update_rollback_version). Der oben angezeigte ARB-Index ist nur das Bootloader-ARB aus xbl_config; die TrustZone/RPMB-Rollback-Grenze kann nicht aus Android gelesen werden und könnte höher sein. Führe kein Downgrade nur aufgrund dieses Index durch.</string>
+    <string name="kernel_arb_not_detected">ARB auf Kernel-Ebene (TZ/RPMB): im aktuellen Kernel nicht erkannt (xbl_config-ARB oben angezeigt).</string>
+    <string name="kernel_arb_evidence">Erkannt über: %1$s</string>
 </resources>

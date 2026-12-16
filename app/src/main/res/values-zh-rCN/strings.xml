@@ -311,4 +311,9 @@
     <string name="lang_arabic">العربية</string>
     <string name="lang_indonesian">Bahasa Indonesia</string>
     <string name="lang_traditional_chinese">繁體中文</string>
+    <string name="arb_scan_warning">注意：在较新的 OPPO/OnePlus 固件中，xbl_config 的 ARB 可能无法反映内核/TrustZone（RPMB）的额外防回滚保护。</string>
+    <string name="kernel_arb_detected_title">⚠ 检测到内核级 ARB 机制</string>
+    <string name="kernel_arb_detected_desc">此固件还通过 TrustZone/RPMB 强制执行防回滚（update_arb / qcom_scm_update_rollback_version）。上方显示的 ARB 索引仅是 xbl_config 中的引导加载程序 ARB；无法从 Android 读取 TrustZone/RPMB 的回滚下限，它可能更高。请勿仅根据此索引进行降级。</string>
+    <string name="kernel_arb_not_detected">内核级 ARB（TZ/RPMB）：当前内核未检测到（上方显示的是 xbl_config ARB）。</string>
+    <string name="kernel_arb_evidence">检测途径：%1$s</string>
 </resources>

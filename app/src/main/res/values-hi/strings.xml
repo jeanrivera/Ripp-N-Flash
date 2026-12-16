@@ -311,4 +311,9 @@
     <string name="lang_arabic">العربية</string>
     <string name="lang_indonesian">Bahasa Indonesia</string>
     <string name="lang_traditional_chinese">繁體中文</string>
+    <string name="arb_scan_warning">नोट: नए OPPO/OnePlus फ़र्मवेयर में, xbl_config का ARB कर्नेल/TrustZone (RPMB) की अतिरिक्त रोलबैक सुरक्षा को नहीं दर्शा सकता है।</string>
+    <string name="kernel_arb_detected_title">⚠ कर्नेल-स्तरीय ARB तंत्र का पता चला</string>
+    <string name="kernel_arb_detected_desc">यह फ़र्मवेयर TrustZone/RPMB के माध्यम से रोलबैक सुरक्षा भी लागू करता है (update_arb / qcom_scm_update_rollback_version)। ऊपर दिखाया गया ARB इंडेक्स केवल xbl_config का बूटलोडर ARB है; TrustZone/RPMB की रोलबैक सीमा Android से पढ़ी नहीं जा सकती और अधिक हो सकती है। केवल इस इंडेक्स के आधार पर डाउनग्रेड न करें।</string>
+    <string name="kernel_arb_not_detected">कर्नेल-स्तरीय ARB (TZ/RPMB): वर्तमान कर्नेल में नहीं मिला (ऊपर xbl_config ARB दिखाया गया है)।</string>
+    <string name="kernel_arb_evidence">पता लगाने का साधन: %1$s</string>
 </resources>

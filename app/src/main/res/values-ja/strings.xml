@@ -311,4 +311,9 @@
     <string name="lang_arabic">العربية</string>
     <string name="lang_indonesian">Bahasa Indonesia</string>
     <string name="lang_traditional_chinese">繁體中文</string>
+    <string name="arb_scan_warning">注：新しい OPPO/OnePlus ファームウェアでは、xbl_config の ARB がカーネル/TrustZone（RPMB）の追加ロールバック防止を反映していない場合があります。</string>
+    <string name="kernel_arb_detected_title">⚠ カーネルレベルの ARB メカニズムを検出</string>
+    <string name="kernel_arb_detected_desc">このファームウェアは TrustZone/RPMB によるロールバック防止も強制します（update_arb / qcom_scm_update_rollback_version）。上記の ARB インデックスは xbl_config のブートローダー ARB のみです。TrustZone/RPMB のロールバック下限は Android から読み取れず、より高い可能性があります。このインデックスだけを根拠にダウングレードしないでください。</string>
+    <string name="kernel_arb_not_detected">カーネルレベルの ARB（TZ/RPMB）：現在のカーネルでは検出されません（上記は xbl_config の ARB）。</string>
+    <string name="kernel_arb_evidence">検出方法：%1$s</string>
 </resources>

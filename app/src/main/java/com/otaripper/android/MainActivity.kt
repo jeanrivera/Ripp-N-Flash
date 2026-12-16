@@ -854,6 +854,11 @@ private fun ArbScreen(vm: AppViewModel) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Text(
+                stringResource(R.string.arb_scan_warning),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
             OutlinedTextField(
                 value = vm.arbInput,
                 onValueChange = vm::updateArbInput,
@@ -921,6 +926,38 @@ private fun ArbScreen(vm: AppViewModel) {
                         }
                     }
                 }
+            }
+            if (vm.deviceKernelArbDetected == true) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                ) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            stringResource(R.string.kernel_arb_detected_title),
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                        Text(
+                            stringResource(R.string.kernel_arb_detected_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                        vm.deviceKernelArbEvidence?.let { ev ->
+                            Text(
+                                stringResource(R.string.kernel_arb_evidence, ev),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                    }
+                }
+            } else if (vm.deviceKernelArbDetected == false) {
+                Text(
+                    stringResource(R.string.kernel_arb_not_detected),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 

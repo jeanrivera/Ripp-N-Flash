@@ -39,12 +39,17 @@ object UpdateManager {
 
     fun helperStatus(context: Context): String {
         val meta = File(updatedHelpersDir(context), "update.json")
-        if (!meta.exists()) return "Bundled KernelFlasher helpers in use"
+        if (!meta.exists()) return context.getString(R.string.helpers_bundled)
         return try {
             val j = JSONObject(meta.readText())
-            "Helpers updated: ${j.optString("time", "?")} (${j.optString("repo", KF_REPO)}@${j.optString("commit", "?").take(8)})"
+            context.getString(
+                R.string.helpers_updated,
+                j.optString("time", "?"),
+                j.optString("repo", KF_REPO),
+                j.optString("commit", "?").take(8)
+            )
         } catch (_: Throwable) {
-            "Updated helpers in use"
+            context.getString(R.string.helpers_updated_short)
         }
     }
 
@@ -185,7 +190,7 @@ object UpdateManager {
                 throw IOException("Could not install updated helpers")
             }
             if (old.exists()) old.deleteRecursively()
-            return "KernelFlasher helpers updated (${commit.take(8)})."
+            return context.getString(R.string.helper_update_result, commit.take(8))
         } catch (e: Throwable) {
             try { tmp.deleteRecursively() } catch (_: Throwable) {}
             throw e

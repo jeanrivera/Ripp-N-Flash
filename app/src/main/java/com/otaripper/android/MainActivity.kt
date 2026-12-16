@@ -86,6 +86,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -98,6 +99,10 @@ import androidx.core.view.WindowCompat
 
 class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels()
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -200,12 +205,12 @@ private val MidnightColors = darkColorScheme(
 )
 
 val ThemeOptions = listOf(
-    "system" to "System default",
-    "light" to "Light",
-    "dark" to "Dark",
-    "amoled" to "AMOLED Black",
-    "midnight" to "Midnight Blue",
-    "dynamic" to "Dynamic (Material You)",
+    "system" to R.string.theme_system,
+    "light" to R.string.theme_light,
+    "dark" to R.string.theme_dark,
+    "amoled" to R.string.theme_amoled,
+    "midnight" to R.string.theme_midnight,
+    "dynamic" to R.string.theme_dynamic,
 )
 
 private val JetBrainsMono = FontFamily(
@@ -215,11 +220,27 @@ private val JetBrainsMono = FontFamily(
 )
 
 val FontOptions = listOf(
-    "jetbrains_mono" to "JetBrains Mono",
-    "system" to "System (Roboto)",
-    "monospace" to "System Monospace",
-    "sans" to "Sans Serif",
-    "serif" to "Serif",
+    "jetbrains_mono" to R.string.font_jetbrains,
+    "system" to R.string.font_system,
+    "monospace" to R.string.font_monospace,
+    "sans" to R.string.font_sans,
+    "serif" to R.string.font_serif,
+)
+
+val LanguageOptions = listOf(
+    "system" to R.string.lang_system,
+    "en" to R.string.lang_english,
+    "ru" to R.string.lang_russian,
+    "es" to R.string.lang_spanish,
+    "pt-BR" to R.string.lang_portuguese,
+    "fr" to R.string.lang_french,
+    "de" to R.string.lang_german,
+    "zh-CN" to R.string.lang_chinese,
+    "ja" to R.string.lang_japanese,
+    "ko" to R.string.lang_korean,
+    "hi" to R.string.lang_hindi,
+    "ar" to R.string.lang_arabic,
+    "id" to R.string.lang_indonesian,
 )
 
 @Composable
@@ -291,40 +312,58 @@ fun OtaRipperTheme(
 
 @Composable
 private fun AppRoot(vm: AppViewModel) {
+    val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(0) }
     var showThemeDialog by rememberSaveable { mutableStateOf(false) }
 
     if (showThemeDialog) {
         AlertDialog(
             onDismissRequest = { showThemeDialog = false },
-            title = { Text("Theme & Font") },
+            title = { Text(stringResource(R.string.theme_font_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Theme", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(stringResource(R.string.theme_label), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         for ((mode, label) in ThemeOptions) {
                             FilterChip(
                                 selected = vm.themeMode == mode,
                                 onClick = { vm.selectThemeMode(mode) },
-                                label = { Text(label, fontSize = 12.sp) }
+                                label = { Text(stringResource(label), fontSize = 12.sp) }
                             )
                         }
                     }
                     HorizontalDivider()
-                    Text("Font", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.font_label), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         for ((mode, label) in FontOptions) {
                             FilterChip(
                                 selected = vm.fontMode == mode,
                                 onClick = { vm.selectFontMode(mode) },
-                                label = { Text(label, fontSize = 12.sp) }
+                                label = { Text(stringResource(label), fontSize = 12.sp) }
+                            )
+                        }
+                    }
+                    HorizontalDivider()
+                    Text(stringResource(R.string.language_label), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        for ((mode, label) in LanguageOptions) {
+                            FilterChip(
+                                selected = vm.languageMode == mode,
+                                onClick = {
+                                    vm.selectLanguage(mode)
+                                    (context as? Activity)?.recreate()
+                                },
+                                label = { Text(stringResource(label), fontSize = 12.sp) }
                             )
                         }
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showThemeDialog = false }) { Text("Done") }
+                TextButton(onClick = { showThemeDialog = false }) { Text(stringResource(R.string.done)) }
             }
         )
     }
@@ -332,9 +371,9 @@ private fun AppRoot(vm: AppViewModel) {
     vm.uiMessage?.let { msg ->
         AlertDialog(
             onDismissRequest = { vm.clearMessage() },
-            title = { Text("Ripp-N-Flash") },
+            title = { Text(stringResource(R.string.app_name)) },
             text = { Text(msg) },
-            confirmButton = { TextButton(onClick = { vm.clearMessage() }) { Text("OK") } }
+            confirmButton = { TextButton(onClick = { vm.clearMessage() }) { Text(stringResource(R.string.ok)) } }
         )
     }
 
@@ -346,9 +385,9 @@ private fun AppRoot(vm: AppViewModel) {
                 ),
                 title = {
                     Column {
-                        Text("Ripp-N-Flash", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.app_name), fontWeight = FontWeight.Bold)
                         Text(
-                            if (vm.workingFolder.isBlank()) "No working folder selected"
+                            if (vm.workingFolder.isBlank()) stringResource(R.string.no_working_folder_top)
                             else vm.workingFolder,
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
@@ -371,25 +410,25 @@ private fun AppRoot(vm: AppViewModel) {
                     selected = tab == 0,
                     onClick = { tab = 0 },
                     icon = { Text("📦", fontSize = 20.sp) },
-                    label = { Text("Extractor") }
+                    label = { Text(stringResource(R.string.tab_extractor), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, fontSize = 10.sp) }
                 )
                 NavigationBarItem(
                     selected = tab == 1,
                     onClick = { tab = 1 },
                     icon = { Text("🧪", fontSize = 20.sp) },
-                    label = { Text("ARB Scan") }
+                    label = { Text(stringResource(R.string.tab_arb), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, fontSize = 10.sp) }
                 )
                 NavigationBarItem(
                     selected = tab == 2,
                     onClick = { tab = 2 },
                     icon = { Text(if (vm.rootStatus == RootStatus.GRANTED) "🔓" else "🔒", fontSize = 20.sp) },
-                    label = { Text("Kernel Flasher") }
+                    label = { Text(stringResource(R.string.tab_flasher), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, fontSize = 10.sp) }
                 )
                 NavigationBarItem(
                     selected = tab == 3,
                     onClick = { tab = 3 },
                     icon = { Text("⬆", fontSize = 20.sp) },
-                    label = { Text("About") }
+                    label = { Text(stringResource(R.string.tab_about), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, fontSize = 10.sp) }
                 )
             }
         }
@@ -408,9 +447,9 @@ private fun AppRoot(vm: AppViewModel) {
 @Composable
 private fun RootChip(status: RootStatus, modifier: Modifier = Modifier) {
     val (text, bg, fg) = when (status) {
-        RootStatus.GRANTED -> Triple("ROOT ✓", Color(0xFF1E6B36), Color.White)
-        RootStatus.DENIED -> Triple("ROOT 🔒", Color(0xFF5A606B), Color.White)
-        RootStatus.CHECKING -> Triple("ROOT …", Color(0xFF6B5A2E), Color.White)
+        RootStatus.GRANTED -> Triple(stringResource(R.string.root_chip_granted), Color(0xFF1E6B36), Color.White)
+        RootStatus.DENIED -> Triple(stringResource(R.string.root_chip_denied), Color(0xFF5A606B), Color.White)
+        RootStatus.CHECKING -> Triple(stringResource(R.string.root_chip_checking), Color(0xFF6B5A2E), Color.White)
     }
     Surface(color = bg, contentColor = fg, shape = RoundedCornerShape(50)) {
         Text(
@@ -487,10 +526,10 @@ private fun LogPanel(
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Log", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.log_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             if (running) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-            if (onSave != null) TextButton(onClick = onSave) { Text("Save") }
-            if (onClear != null) TextButton(onClick = onClear) { Text("Clear") }
+            if (onSave != null) TextButton(onClick = onSave) { Text(stringResource(R.string.save)) }
+            if (onClear != null) TextButton(onClick = onClear) { Text(stringResource(R.string.clear)) }
         }
         if (running) LinearProgressIndicator(Modifier.fillMaxWidth())
         Surface(
@@ -500,7 +539,7 @@ private fun LogPanel(
         ) {
             Box(Modifier.padding(10.dp).verticalScroll(scroll)) {
                 Text(
-                    if (lines.isEmpty()) "Waiting for output…" else lines.joinToString("\n"),
+                    if (lines.isEmpty()) stringResource(R.string.waiting_output) else lines.joinToString("\n"),
                     fontFamily = MaterialTheme.typography.bodySmall.fontFamily,
                     fontSize = 11.sp,
                     lineHeight = 15.sp,
@@ -512,15 +551,14 @@ private fun LogPanel(
 }
 
 @Composable
-private fun rememberFolderLauncher(vm: AppViewModel) = rememberLauncherForActivityResult(
-    ActivityResultContracts.OpenDocumentTree()
-) { uri ->
-    if (uri != null) {
-        val path = FileUtil.resolveWorkingFolder(uri)
-        if (path != null) vm.applyWorkingFolder(path)
-        else vm.showMessage(
-            "That folder is not writable via a direct path. Please grant All Files Access and select a folder on internal storage (e.g. Download or a new Ripp-N-Flash folder)."
-        )
+private fun rememberFolderLauncher(vm: AppViewModel): androidx.activity.compose.ManagedActivityResultLauncher<Uri?, Uri?> {
+    val context = LocalContext.current
+    return rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            val path = FileUtil.resolveWorkingFolder(uri)
+            if (path != null) vm.applyWorkingFolder(path)
+            else vm.showMessage(context.getString(R.string.folder_not_writable))
+        }
     }
 }
 
@@ -544,29 +582,32 @@ private fun StorageHelperButton(vm: AppViewModel) {
             }
         },
         modifier = Modifier.fillMaxWidth()
-    ) { Text("Grant All Files Access") }
+    ) { Text(stringResource(R.string.grant_all_files)) }
 }
 
 @Composable
 private fun WorkingFolderCard(vm: AppViewModel) {
     val folderLauncher = rememberFolderLauncher(vm)
     LaunchedEffect(vm.workingFolder) { vm.refreshFreeSpace() }
-    SectionCard("Working Folder") {
+    SectionCard(stringResource(R.string.working_folder_title)) {
         Text(
-            if (vm.workingFolder.isBlank()) "No folder selected. Required before extracting or saving backups/logs."
+            if (vm.workingFolder.isBlank()) stringResource(R.string.working_folder_none)
             else vm.workingFolder,
             style = MaterialTheme.typography.bodyMedium,
             fontFamily = if (vm.workingFolder.isNotBlank()) FontFamily.Monospace else FontFamily.Default,
             color = if (vm.workingFolder.isBlank()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
         )
-        InfoRow("Available storage", if (vm.freeSpaceBytes > 0) "${formatBytes(vm.freeSpaceBytes)} free" else "Unknown")
+        InfoRow(
+            stringResource(R.string.available_storage),
+            if (vm.freeSpaceBytes > 0) stringResource(R.string.storage_free, formatBytes(vm.freeSpaceBytes)) else stringResource(R.string.unknown)
+        )
         Button(
             onClick = { folderLauncher.launch(null) },
             modifier = Modifier.fillMaxWidth()
-        ) { Text(if (vm.workingFolder.isBlank()) "Select Working Folder" else "Change Working Folder") }
+        ) { Text(if (vm.workingFolder.isBlank()) stringResource(R.string.select_working_folder) else stringResource(R.string.change_working_folder)) }
         if (!vm.allFilesAccess) {
             Text(
-                "All Files Access is needed so the app can write directly to the folder you choose.",
+                stringResource(R.string.all_files_needed),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -586,12 +627,12 @@ private fun ExtractorScreen(vm: AppViewModel) {
     if (confirmClean) {
         AlertDialog(
             onDismissRequest = { confirmClean = false },
-            title = { Text("Clean extracted folders?") },
-            text = { Text("This removes every folder starting with extracted_ inside:\n${vm.workingFolder}") },
+            title = { Text(stringResource(R.string.clean_confirm_title)) },
+            text = { Text(stringResource(R.string.clean_confirm_text, vm.workingFolder)) },
             confirmButton = {
-                TextButton(onClick = { confirmClean = false; vm.cleanExtracted() }) { Text("Remove") }
+                TextButton(onClick = { confirmClean = false; vm.cleanExtracted() }) { Text(stringResource(R.string.remove)) }
             },
-            dismissButton = { TextButton(onClick = { confirmClean = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { confirmClean = false }) { Text(stringResource(R.string.cancel)) } }
         )
     }
 
@@ -601,24 +642,24 @@ private fun ExtractorScreen(vm: AppViewModel) {
     ) {
         WorkingFolderCard(vm)
 
-        SectionCard("OTA Input") {
+        SectionCard(stringResource(R.string.ota_input)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = vm.inputMode == "local",
                     onClick = { vm.updateInputMode("local") },
-                    label = { Text("Local file") },
+                    label = { Text(stringResource(R.string.local_file)) },
                     enabled = !vm.otaripperRunning
                 )
                 FilterChip(
                     selected = vm.inputMode == "url",
                     onClick = { vm.updateInputMode("url") },
-                    label = { Text("URL") },
+                    label = { Text(stringResource(R.string.url)) },
                     enabled = !vm.otaripperRunning
                 )
             }
             if (vm.inputMode == "local") {
                 Text(
-                    if (vm.localInputDisplay.isBlank()) "No file selected (OTA .zip or payload.bin)"
+                    if (vm.localInputDisplay.isBlank()) stringResource(R.string.no_file_selected)
                     else vm.localInputDisplay,
                     style = MaterialTheme.typography.bodySmall,
 
@@ -628,12 +669,12 @@ private fun ExtractorScreen(vm: AppViewModel) {
                     onClick = { fileLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
                     enabled = !vm.otaripperRunning,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Pick OTA zip / payload.bin") }
+                ) { Text(stringResource(R.string.pick_ota)) }
             } else {
                 OutlinedTextField(
                     value = vm.inputUrl,
                     onValueChange = vm::updateInputUrl,
-                    label = { Text("https://… OTA zip URL") },
+                    label = { Text(stringResource(R.string.ota_url_hint)) },
                     singleLine = true,
                     enabled = !vm.otaripperRunning,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -648,7 +689,7 @@ private fun ExtractorScreen(vm: AppViewModel) {
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
-                        if (vm.listedPartitions.isNotEmpty()) "Reload Partitions" else "Load Partitions",
+                        if (vm.listedPartitions.isNotEmpty()) stringResource(R.string.reload_partitions) else stringResource(R.string.load_partitions),
                         fontSize = 13.sp
                     )
                 }
@@ -662,8 +703,8 @@ private fun ExtractorScreen(vm: AppViewModel) {
                 ) {
                     Text(
                         if (vm.listedPartitions.isNotEmpty())
-                            "Extract Selected (${vm.selectedListedPartitions.size})"
-                        else "Extract All",
+                            stringResource(R.string.extract_selected, vm.selectedListedPartitions.size)
+                        else stringResource(R.string.extract_all),
                         fontSize = 13.sp
                     )
                 }
@@ -672,54 +713,54 @@ private fun ExtractorScreen(vm: AppViewModel) {
                 OutlinedButton(
                     onClick = { vm.cancelOtaripper() },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Cancel") }
+                ) { Text(stringResource(R.string.cancel)) }
             }
             if (vm.listedPartitions.isNotEmpty()) {
                 HorizontalDivider()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "Partitions to extract (${vm.selectedListedPartitions.size}/${vm.listedPartitions.size})",
+                        stringResource(R.string.partitions_to_extract, vm.selectedListedPartitions.size, vm.listedPartitions.size),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = { vm.selectAllListed() }, enabled = !vm.otaripperRunning) {
-                        Text("Select all", fontSize = 12.sp)
+                        Text(stringResource(R.string.select_all), fontSize = 12.sp)
                     }
                     TextButton(onClick = { vm.clearListedSelection() }, enabled = !vm.otaripperRunning) {
-                        Text("Clear", fontSize = 12.sp)
+                        Text(stringResource(R.string.clear), fontSize = 12.sp)
                     }
                 }
                 val selectedBytes = vm.listedPartitions.filter { it.name in vm.selectedListedPartitions }.sumOf { it.bytes }
-                InfoRow("Selected size", formatBytes(selectedBytes))
+                InfoRow(stringResource(R.string.selected_size), formatBytes(selectedBytes))
                 InfoRow(
-                    "Free space in working folder",
-                    if (vm.freeSpaceBytes > 0) formatBytes(vm.freeSpaceBytes) else "Unknown"
+                    stringResource(R.string.free_space_folder),
+                    if (vm.freeSpaceBytes > 0) formatBytes(vm.freeSpaceBytes) else stringResource(R.string.unknown)
                 )
                 if (selectedBytes > 0 && vm.freeSpaceBytes > 0 && selectedBytes > vm.freeSpaceBytes) {
                     Text(
-                        "⚠ Not enough free space! Selected partitions need ${formatBytes(selectedBytes)} but only ${formatBytes(vm.freeSpaceBytes)} is available.",
+                        stringResource(R.string.not_enough_space, formatBytes(selectedBytes), formatBytes(vm.freeSpaceBytes)),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold
                     )
                 } else if (selectedBytes > 0 && vm.freeSpaceBytes > 0) {
                     Text(
-                        "✓ Enough free space (${formatBytes(vm.freeSpaceBytes - selectedBytes)} will remain).",
+                        stringResource(R.string.enough_space, formatBytes(vm.freeSpaceBytes - selectedBytes)),
                         color = MaterialTheme.colorScheme.tertiary,
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
                 for (p in vm.listedPartitions) {
                     CheckRow(
-                        text = "${p.name}   ${p.size}   (${p.type})",
+                        text = stringResource(R.string.partition_row, p.name, p.size, p.type),
                         checked = p.name in vm.selectedListedPartitions,
                         enabled = !vm.otaripperRunning
                     ) { vm.toggleListedPartition(p.name) }
                 }
             } else {
                 Text(
-                    "Pick an OTA zip / payload.bin to load the partition list automatically. If no list is loaded, all partitions are extracted.",
+                    stringResource(R.string.pick_file_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -730,8 +771,8 @@ private fun ExtractorScreen(vm: AppViewModel) {
                 label = {
                     Text(
                         if (vm.listedPartitions.isNotEmpty())
-                            "Manual override (optional, comma-separated)"
-                        else "Manual partitions (optional, comma-separated)"
+                            stringResource(R.string.manual_override)
+                        else stringResource(R.string.manual_partitions)
                     )
                 },
                 singleLine = true,
@@ -740,29 +781,29 @@ private fun ExtractorScreen(vm: AppViewModel) {
             )
         }
 
-        SectionCard("Extraction Options") {
+        SectionCard(stringResource(R.string.extraction_options)) {
             OutlinedTextField(
                 value = vm.threadsText,
                 onValueChange = vm::setThreads,
-                label = { Text("Threads (0 = auto, 1–256)") },
+                label = { Text(stringResource(R.string.threads_label)) },
                 singleLine = true,
                 enabled = !vm.otaripperRunning,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth()
             )
-            CheckRow("Strict verification (require manifest hashes)", vm.strictMode, !vm.otaripperRunning) { vm.setStrict(it) }
-            CheckRow("Skip verification (unsafe)", vm.noVerify, !vm.otaripperRunning) { vm.updateNoVerify(it) }
-            CheckRow("Print SHA-256 hashes", vm.printHash, !vm.otaripperRunning) { vm.updatePrintHash(it) }
-            CheckRow("Sanity checks", vm.sanityCheck, !vm.otaripperRunning) { vm.setSanity(it) }
-            CheckRow("Show timing / speed stats", vm.showStats, !vm.otaripperRunning) { vm.updateShowStats(it) }
+            CheckRow(stringResource(R.string.strict_verify), vm.strictMode, !vm.otaripperRunning) { vm.setStrict(it) }
+            CheckRow(stringResource(R.string.skip_verify), vm.noVerify, !vm.otaripperRunning) { vm.updateNoVerify(it) }
+            CheckRow(stringResource(R.string.print_hash), vm.printHash, !vm.otaripperRunning) { vm.updatePrintHash(it) }
+            CheckRow(stringResource(R.string.sanity_check), vm.sanityCheck, !vm.otaripperRunning) { vm.setSanity(it) }
+            CheckRow(stringResource(R.string.show_stats), vm.showStats, !vm.otaripperRunning) { vm.updateShowStats(it) }
             OutlinedButton(
                 onClick = { confirmClean = true },
                 enabled = !vm.otaripperRunning && vm.workingFolder.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Clean extracted_* folders") }
+            ) { Text(stringResource(R.string.clean_folders)) }
         }
 
-        SectionCard("Log") {
+        SectionCard(stringResource(R.string.log_title)) {
             LogPanel(
                 lines = vm.otaripperLog,
                 running = vm.otaripperRunning,
@@ -783,16 +824,16 @@ private fun ArbScreen(vm: AppViewModel) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        SectionCard("Qualcomm ARB Scan") {
+        SectionCard(stringResource(R.string.arb_scan_title)) {
             Text(
-                "Scans a bootloader image, OTA .zip, payload.bin, EDL folder, or remote URL for OEM anti-rollback metadata. No root required.",
+                stringResource(R.string.arb_scan_desc),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             OutlinedTextField(
                 value = vm.arbInput,
                 onValueChange = vm::updateArbInput,
-                label = { Text("File path or URL") },
+                label = { Text(stringResource(R.string.file_path_or_url)) },
                 enabled = !vm.arbRunning,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -801,34 +842,34 @@ private fun ArbScreen(vm: AppViewModel) {
                     onClick = { fileLauncher.launch(arrayOf("*/*")) },
                     enabled = !vm.arbRunning,
                     modifier = Modifier.weight(1f)
-                ) { Text("Pick File") }
+                ) { Text(stringResource(R.string.pick_file)) }
                 Button(
                     onClick = { vm.runArbScan() },
                     enabled = !vm.arbRunning && vm.arbInput.isNotBlank() && !vm.otaripperRunning && !vm.flasherRunning,
                     modifier = Modifier.weight(1f)
-                ) { Text("Scan") }
+                ) { Text(stringResource(R.string.scan)) }
             }
             if (vm.arbRunning) {
-                OutlinedButton(onClick = { vm.cancelArbScan() }, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+                OutlinedButton(onClick = { vm.cancelArbScan() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.cancel)) }
             }
         }
-        SectionCard("This Device ARB") {
+        SectionCard(stringResource(R.string.this_device_arb)) {
             InfoRow(
-                "Root access",
+                stringResource(R.string.root_access),
                 when (vm.rootStatus) {
-                    RootStatus.GRANTED -> "Granted"
-                    RootStatus.DENIED -> "Not granted"
-                    RootStatus.CHECKING -> "Checking…"
+                    RootStatus.GRANTED -> stringResource(R.string.granted)
+                    RootStatus.DENIED -> stringResource(R.string.not_granted)
+                    RootStatus.CHECKING -> stringResource(R.string.checking)
                 }
             )
             Text(
-                "Reads the active slot's bootloader partition (xbl_config) and runs otaripper's ARB scanner to report this device's current anti-rollback index. Reading bootloader partitions requires root.",
+                stringResource(R.string.device_arb_desc),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (vm.rootStatus != RootStatus.GRANTED) {
                 Text(
-                    "On KernelSU Next enable Superuser for Ripp-N-Flash in Superuser/App Profile; on Magisk/APatch approve root.",
+                    stringResource(R.string.ksu_root_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -836,20 +877,20 @@ private fun ArbScreen(vm: AppViewModel) {
                     onClick = { vm.refreshRoot() },
                     enabled = !vm.arbRunning,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Grant / Recheck Root Access") }
+                ) { Text(stringResource(R.string.grant_recheck_root)) }
             }
             Button(
                 onClick = { vm.scanDeviceArb() },
                 enabled = vm.rootStatus == RootStatus.GRANTED && !vm.arbRunning && !vm.otaripperRunning && !vm.flasherRunning,
                 modifier = Modifier.fillMaxWidth().alpha(if (vm.rootStatus == RootStatus.GRANTED) 1f else 0.38f)
-            ) { Text("Check Device ARB") }
+            ) { Text(stringResource(R.string.check_device_arb)) }
             vm.deviceArbSummary?.let { summary ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
                 ) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Current device ARB", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text(stringResource(R.string.current_device_arb), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                         Text(summary, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
                         vm.deviceArbDetails?.let { det ->
                             Text(det, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -859,7 +900,7 @@ private fun ArbScreen(vm: AppViewModel) {
             }
         }
 
-        SectionCard("Result") {
+        SectionCard(stringResource(R.string.result)) {
             LogPanel(
                 lines = vm.arbLog,
                 running = vm.arbRunning,
@@ -873,91 +914,88 @@ private fun ArbScreen(vm: AppViewModel) {
 
 @Composable
 private fun UpdatesScreen(vm: AppViewModel) {
+    val context = LocalContext.current
     LaunchedEffect(Unit) { vm.refreshUpdateInfo() }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        SectionCard("About Ripp-N-Flash") {
-            Text("Ripp-N-Flash", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        SectionCard(stringResource(R.string.about_title)) {
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(
-                "Android OTA extractor (root-free) + root-gated kernel flasher. Version ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE}).",
+                stringResource(R.string.about_desc, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             HorizontalDivider()
-            Text("Credits", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-            Text(
-                "• otaripper — created by Syed Insaf (github.com/syedinsaf/otaripper), v3.7.0, Apache-2.0. The extraction engine, partition verification, ARB scanner, and CLI functionality are from otaripper.",
-                style = MaterialTheme.typography.bodySmall
-            )
-            Text(
-                "• KernelFlasher — original project created by capntrips (github.com/capntrips/KernelFlasher), MIT License. The kernel flashing features are based on the fork fatalcoder524/KernelFlasher (github.com/fatalcoder524/KernelFlasher), branch allow-errors, by fatalcoder524; its bundled helper binaries and AK3 flash scripts are used for the flasher.",
-                style = MaterialTheme.typography.bodySmall
-            )
-            Text(
-                "• AnyKernel3 — created by osm0sis (github.com/osm0sis/AnyKernel3). Ripp-N-Flash supports flashing AnyKernel3 zip packages using the AK3 flash script workflow from the KernelFlasher fork.",
-                style = MaterialTheme.typography.bodySmall
-            )
-            Text(
-                "• Additional bundled components: Magisk magiskboot by topjohnwu, BusyBox, httools/lptools/mkbootfs, and ksuinit. Full third-party license notices are included in the project's NOTICE.md and the bundled license files.",
-                style = MaterialTheme.typography.bodySmall
-            )
+            Text(stringResource(R.string.credits), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.credit_otaripper), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.credit_kernelflasher), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.credit_anykernel), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.credit_components), style = MaterialTheme.typography.bodySmall)
             HorizontalDivider()
-            Text("Special Thanks", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.special_thanks), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.credit_panz), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.credit_jonas), style = MaterialTheme.typography.bodySmall)
             Text(
-                "• P.A.N.Z. (DerpFest team) — credit for their work for the community, and for motivating me to get more involved in the Android scene and development.",
-                style = MaterialTheme.typography.bodySmall
-            )
-            Text(
-                "• Jonas Salo — credit for his work for the community, and for motivating me to get more involved in the Android scene and development.",
-                style = MaterialTheme.typography.bodySmall
-            )
-            Text(
-                "Built with Kotlin, Jetpack Compose, and Rust.",
+                stringResource(R.string.built_with),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
-        SectionCard("Appearance") {
-            Text("Choose an app theme:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SectionCard(stringResource(R.string.appearance)) {
+            Text(stringResource(R.string.choose_theme), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 for ((mode, label) in ThemeOptions) {
                     FilterChip(
                         selected = vm.themeMode == mode,
                         onClick = { vm.selectThemeMode(mode) },
-                        label = { Text(label, fontSize = 12.sp) }
+                        label = { Text(stringResource(label), fontSize = 12.sp) }
                     )
                 }
             }
             HorizontalDivider()
-            Text("Choose a font:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.choose_font), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 for ((mode, label) in FontOptions) {
                     FilterChip(
                         selected = vm.fontMode == mode,
                         onClick = { vm.selectFontMode(mode) },
-                        label = { Text(label, fontSize = 12.sp) }
+                        label = { Text(stringResource(label), fontSize = 12.sp) }
+                    )
+                }
+            }
+            HorizontalDivider()
+            Text(stringResource(R.string.choose_language), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                for ((mode, label) in LanguageOptions) {
+                    FilterChip(
+                        selected = vm.languageMode == mode,
+                        onClick = {
+                            vm.selectLanguage(mode)
+                            (context as? Activity)?.recreate()
+                        },
+                        label = { Text(stringResource(label), fontSize = 12.sp) }
                     )
                 }
             }
         }
 
-        SectionCard("Versions") {
-            InfoRow("Ripp-N-Flash app", "${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
-            InfoRow("otaripper engine", "3.7.0 (bundled Rust binary)")
-            InfoRow("KernelFlasher helpers", vm.helperStatus.ifBlank { "…" })
+        SectionCard(stringResource(R.string.versions)) {
+            InfoRow(stringResource(R.string.app_version_label), stringResource(R.string.version_build, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE))
+            InfoRow(stringResource(R.string.otaripper_engine), stringResource(R.string.otaripper_engine_value))
+            InfoRow(stringResource(R.string.kf_helpers), vm.helperStatus.ifBlank { "…" })
             Text(
-                "The root-free otaripper binary is packaged as native code inside the APK. Android 10+ blocks executing updated native binaries from writable app storage, so otaripper updates are delivered by installing an updated APK (which updates everything together). KernelFlasher helper binaries run via root, so they can be updated independently.",
+                stringResource(R.string.versions_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
-        SectionCard("Update KernelFlasher Helpers") {
+        SectionCard(stringResource(R.string.update_helpers_title)) {
             Text(
-                "Downloads the latest helper binaries and scripts from KernelFlasher GitHub (magiskboot, busybox, bootctl, httools, lptools, mkbootfs, ksuinit, AK3 scripts). Files are validated and stored in app storage; the bundled copies remain as fallback.",
+                stringResource(R.string.update_helpers_desc),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -965,24 +1003,24 @@ private fun UpdatesScreen(vm: AppViewModel) {
                 onClick = { vm.updateKernelFlasherHelpers() },
                 enabled = !vm.updateRunning,
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Update Helpers from KernelFlasher GitHub") }
+            ) { Text(stringResource(R.string.update_helpers_button)) }
             OutlinedButton(
                 onClick = { vm.restoreBundledHelpers() },
                 enabled = !vm.updateRunning,
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Restore Bundled Helpers") }
+            ) { Text(stringResource(R.string.restore_helpers)) }
         }
 
-        SectionCard("Update Ripp-N-Flash APK") {
+        SectionCard(stringResource(R.string.update_apk_title)) {
             Text(
-                "Enter a GitHub repo (owner/repo) whose latest release includes an .apk asset, or a direct APK URL. The app downloads it and opens Android's installer (you may need to allow 'Install unknown apps' for Ripp-N-Flash).",
+                stringResource(R.string.update_apk_desc),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             OutlinedTextField(
                 value = vm.apkUpdateSource,
                 onValueChange = vm::updateApkSource,
-                label = { Text("GitHub repo (owner/repo) or direct APK URL") },
+                label = { Text(stringResource(R.string.update_apk_source)) },
                 singleLine = true,
                 enabled = !vm.updateRunning,
                 modifier = Modifier.fillMaxWidth()
@@ -991,10 +1029,10 @@ private fun UpdatesScreen(vm: AppViewModel) {
                 onClick = { vm.downloadAndInstallApkUpdate() },
                 enabled = !vm.updateRunning && vm.apkUpdateSource.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Download & Install APK Update") }
+            ) { Text(stringResource(R.string.update_apk_button)) }
         }
 
-        SectionCard("Update Log") {
+        SectionCard(stringResource(R.string.update_log_title)) {
             LogPanel(
                 lines = vm.updateLog,
                 running = vm.updateRunning,
@@ -1012,6 +1050,10 @@ private data class PendingImage(val partition: String, val uri: Uri)
 private fun FlasherScreen(vm: AppViewModel) {
     val rootGranted = vm.rootStatus == RootStatus.GRANTED
     val controlsEnabled = rootGranted && !vm.flasherRunning && !vm.flasherRefreshing
+    val defaultLower = stringResource(R.string.default_lower)
+    val slotDisplay = if (vm.selectedSlotSuffix.isEmpty()) defaultLower else vm.selectedSlotSuffix
+    val autoBackupOnOff = stringResource(if (vm.autoBackupBeforeFlash) R.string.on else R.string.off)
+    val flasherWorkingMsg = stringResource(R.string.flasher_working_msg)
 
     var pendingAk3 by remember { mutableStateOf<PendingAk3?>(null) }
     var pendingImage by remember { mutableStateOf<PendingImage?>(null) }
@@ -1055,71 +1097,71 @@ private fun FlasherScreen(vm: AppViewModel) {
     pendingAk3?.let { p ->
         AlertDialog(
             onDismissRequest = { pendingAk3 = null },
-            title = { Text("Confirm AK3 flash") },
+            title = { Text(stringResource(R.string.confirm_ak3_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Flash AnyKernel3 zip to slot ${vm.selectedSlotSuffix.ifEmpty { "default" }}?")
-                    Text(if (p.useMkbootfs) "Mode: mkbootfs variant" else "Mode: standard")
-                    Text("Auto-backup before flash: ${if (vm.autoBackupBeforeFlash) "ON" else "OFF"}")
+                    Text(stringResource(R.string.confirm_ak3_text, slotDisplay))
+                    Text(stringResource(if (p.useMkbootfs) R.string.mode_mkbootfs else R.string.mode_standard))
+                    Text(stringResource(R.string.auto_backup_state, autoBackupOnOff))
                     if (details?.isAb == true && vm.selectedSlotSuffix == details.slotSuffix) {
-                        Text("WARNING: You are flashing the ACTIVE slot!", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.warn_active_slot), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { val x = p; pendingAk3 = null; vm.flashAk3Uri(x.uri, x.useMkbootfs) }) { Text("Flash") }
+                TextButton(onClick = { val x = p; pendingAk3 = null; vm.flashAk3Uri(x.uri, x.useMkbootfs) }) { Text(stringResource(R.string.flash)) }
             },
-            dismissButton = { TextButton(onClick = { pendingAk3 = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { pendingAk3 = null }) { Text(stringResource(R.string.cancel)) } }
         )
     }
     pendingImage?.let { p ->
         AlertDialog(
             onDismissRequest = { pendingImage = null },
-            title = { Text("Confirm partition flash") },
+            title = { Text(stringResource(R.string.confirm_image_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Flash image to ${p.partition} on slot ${vm.selectedSlotSuffix.ifEmpty { "default" }}?")
-                    Text("Auto-backup before flash: ${if (vm.autoBackupBeforeFlash) "ON" else "OFF"}")
+                    Text(stringResource(R.string.confirm_image_text, p.partition, slotDisplay))
+                    Text(stringResource(R.string.auto_backup_state, autoBackupOnOff))
                     if (details?.isAb == true && vm.selectedSlotSuffix == details.slotSuffix) {
-                        Text("WARNING: You are flashing the ACTIVE slot!", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.warn_active_slot), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { val x = p; pendingImage = null; vm.flashImageUri(x.partition, x.uri) }) { Text("Flash") }
+                TextButton(onClick = { val x = p; pendingImage = null; vm.flashImageUri(x.partition, x.uri) }) { Text(stringResource(R.string.flash)) }
             },
-            dismissButton = { TextButton(onClick = { pendingImage = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { pendingImage = null }) { Text(stringResource(R.string.cancel)) } }
         )
     }
     pendingKsuUri?.let { uri ->
         AlertDialog(
             onDismissRequest = { pendingKsuUri = null },
-            title = { Text("Confirm KernelSU LKM flash") },
-            text = { Text("Patch the ramdisk with this kernelsu.ko driver and flash it to slot ${vm.selectedSlotSuffix.ifEmpty { "default" }}?") },
+            title = { Text(stringResource(R.string.confirm_ksu_title)) },
+            text = { Text(stringResource(R.string.confirm_ksu_text, slotDisplay)) },
             confirmButton = {
-                TextButton(onClick = { pendingKsuUri = null; vm.flashKsuDriverUri(uri) }) { Text("Flash") }
+                TextButton(onClick = { pendingKsuUri = null; vm.flashKsuDriverUri(uri) }) { Text(stringResource(R.string.flash)) }
             },
-            dismissButton = { TextButton(onClick = { pendingKsuUri = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { pendingKsuUri = null }) { Text(stringResource(R.string.cancel)) } }
         )
     }
     pendingBackupFlash?.let { b ->
         AlertDialog(
             onDismissRequest = { pendingBackupFlash = null },
-            title = { Text("Flash AK3 backup") },
-            text = { Text("Flash saved AK3 zip \"${b.filename ?: "ak3.zip"}\" from backup ${b.name} to slot ${vm.selectedSlotSuffix.ifEmpty { "default" }}?") },
+            title = { Text(stringResource(R.string.confirm_ak3_backup_title)) },
+            text = { Text(stringResource(R.string.confirm_ak3_backup_text, b.filename ?: "ak3.zip", b.name, slotDisplay)) },
             confirmButton = {
-                TextButton(onClick = { val x = b; pendingBackupFlash = null; vm.flashAk3FromBackup(x) }) { Text("Flash") }
+                TextButton(onClick = { val x = b; pendingBackupFlash = null; vm.flashAk3FromBackup(x) }) { Text(stringResource(R.string.flash)) }
             },
-            dismissButton = { TextButton(onClick = { pendingBackupFlash = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { pendingBackupFlash = null }) { Text(stringResource(R.string.cancel)) } }
         )
     }
     restoreTarget?.let { b ->
         AlertDialog(
             onDismissRequest = { restoreTarget = null },
-            title = { Text("Restore backup") },
+            title = { Text(stringResource(R.string.restore_backup_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Select partitions to restore from ${b.name} to slot ${vm.selectedSlotSuffix.ifEmpty { "default" }}:")
+                    Text(stringResource(R.string.restore_backup_text, b.name, slotDisplay))
                     for (p in FlasherManager.partitionNames) {
                         if (b.hashes.containsKey(p)) {
                             CheckRow(p, p in restoreSelection) {
@@ -1127,35 +1169,35 @@ private fun FlasherScreen(vm: AppViewModel) {
                             }
                         }
                     }
-                    Text("Hashes are verified before restoring.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.hashes_verified_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
             confirmButton = {
-                TextButton(onClick = { val x = b; val s = restoreSelection; restoreTarget = null; vm.restoreBackup(x, s) }, enabled = restoreSelection.isNotEmpty()) { Text("Restore") }
+                TextButton(onClick = { val x = b; val s = restoreSelection; restoreTarget = null; vm.restoreBackup(x, s) }, enabled = restoreSelection.isNotEmpty()) { Text(stringResource(R.string.restore)) }
             },
-            dismissButton = { TextButton(onClick = { restoreTarget = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { restoreTarget = null }) { Text(stringResource(R.string.cancel)) } }
         )
     }
     deleteTarget?.let { b ->
         AlertDialog(
             onDismissRequest = { deleteTarget = null },
-            title = { Text("Delete backup?") },
-            text = { Text("Delete backup ${b.name} from the working folder? This cannot be undone.") },
+            title = { Text(stringResource(R.string.delete_backup_title)) },
+            text = { Text(stringResource(R.string.delete_backup_text, b.name)) },
             confirmButton = {
-                TextButton(onClick = { deleteTarget = null; vm.deleteBackup(b) }) { Text("Delete") }
+                TextButton(onClick = { deleteTarget = null; vm.deleteBackup(b) }) { Text(stringResource(R.string.delete)) }
             },
-            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text(stringResource(R.string.cancel)) } }
         )
     }
     rebootTarget?.let { dest ->
         AlertDialog(
             onDismissRequest = { rebootTarget = null },
-            title = { Text("Reboot device?") },
-            text = { Text("Reboot to ${if (dest == "system") "system" else dest}?") },
+            title = { Text(stringResource(R.string.reboot_title)) },
+            text = { Text(stringResource(R.string.reboot_to, rebootDestLabel(dest))) },
             confirmButton = {
-                TextButton(onClick = { rebootTarget = null; vm.reboot(dest) }) { Text("Reboot") }
+                TextButton(onClick = { rebootTarget = null; vm.reboot(dest) }) { Text(stringResource(R.string.reboot)) }
             },
-            dismissButton = { TextButton(onClick = { rebootTarget = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { rebootTarget = null }) { Text(stringResource(R.string.cancel)) } }
         )
     }
 
@@ -1174,25 +1216,25 @@ private fun FlasherScreen(vm: AppViewModel) {
         val gatedAlpha = if (rootGranted) 1f else 0.38f
 
         item {
-            SectionCard("Device", alpha = gatedAlpha) {
+            SectionCard(stringResource(R.string.device_title), alpha = gatedAlpha) {
                 if (vm.flasherRefreshing) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        Text("Inspecting device and partitions…", style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.inspecting), style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 if (details != null) {
-                    InfoRow("Model", details.model)
-                    InfoRow("Build Number", details.buildNumber)
-                    InfoRow("Kernel Version", details.kernelVersion)
-                    InfoRow("Slot Suffix", details.slotSuffix.ifEmpty { "non-A/B" })
-                    InfoRow("HAL Version", details.halInfo)
-                    InfoRow("SUSFS Version", details.susfsVersion)
-                    InfoRow("Ramoops Available", if (details.hasRamoops) "Yes" else "No")
+                    InfoRow(stringResource(R.string.model), details.model)
+                    InfoRow(stringResource(R.string.build_number), details.buildNumber)
+                    InfoRow(stringResource(R.string.kernel_version), details.kernelVersion)
+                    InfoRow(stringResource(R.string.slot_suffix), details.slotSuffix.ifEmpty { stringResource(R.string.non_ab) })
+                    InfoRow(stringResource(R.string.hal_version), details.halInfo)
+                    InfoRow(stringResource(R.string.susfs_version), details.susfsVersion)
+                    InfoRow(stringResource(R.string.ramoops_available), if (details.hasRamoops) stringResource(R.string.yes) else stringResource(R.string.no))
                 } else {
                     Text(
-                        if (!rootGranted) "Root access required to read kernel/partition details."
-                        else "No device data yet. Tap Refresh after root is granted.",
+                        if (!rootGranted) stringResource(R.string.root_required_details)
+                        else stringResource(R.string.no_device_data),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1201,14 +1243,18 @@ private fun FlasherScreen(vm: AppViewModel) {
                     onClick = { vm.refreshFlasher() },
                     enabled = controlsEnabled,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Refresh Device Info") }
+                ) { Text(stringResource(R.string.refresh_device_info)) }
             }
         }
 
         item {
-            SectionCard("Slot / Flash Target", alpha = gatedAlpha) {
+            SectionCard(stringResource(R.string.slot_target_title), alpha = gatedAlpha) {
                 if (details != null) {
-                    val slots = if (details.isAb) listOf("_a" to "Slot A", "_b" to "Slot B") else listOf("" to "Default Slot")
+                    val slotA = stringResource(R.string.slot_a)
+                    val slotB = stringResource(R.string.slot_b)
+                    val defaultSlot = stringResource(R.string.default_slot)
+                    val activeSuffix = stringResource(R.string.active_suffix)
+                    val slots = if (details.isAb) listOf("_a" to slotA, "_b" to slotB) else listOf("" to defaultSlot)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         for ((suffix, label) in slots) {
                             val selected = vm.selectedSlotSuffix == suffix
@@ -1221,7 +1267,7 @@ private fun FlasherScreen(vm: AppViewModel) {
                                     modifier = base,
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                                 ) {
-                                    Text(label + if (isActive) " • Active" else "", fontSize = 13.sp, maxLines = 1)
+                                    Text(label + if (isActive) activeSuffix else "", fontSize = 13.sp, maxLines = 1)
                                 }
                             } else {
                                 OutlinedButton(
@@ -1230,21 +1276,21 @@ private fun FlasherScreen(vm: AppViewModel) {
                                     modifier = base,
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                                 ) {
-                                    Text(label + if (isActive) " • Active" else "", fontSize = 13.sp, maxLines = 1)
+                                    Text(label + if (isActive) activeSuffix else "", fontSize = 13.sp, maxLines = 1)
                                 }
                             }
                         }
                     }
                     if (details.isAb && vm.selectedSlotSuffix == details.slotSuffix) {
                         Text(
-                            "⚠ Target is the ACTIVE slot. Flashing here affects the running slot. Prefer the inactive slot unless you know what you are doing.",
+                            stringResource(R.string.target_active_warn),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error
                         )
                     }
                     if (details.isAb && vm.selectedSlotSuffix != details.slotSuffix) {
                         Text(
-                            "Target is the inactive slot. After flashing, switch slots or use the system updater before rebooting.",
+                            stringResource(R.string.target_inactive_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.tertiary
                         )
@@ -1252,30 +1298,38 @@ private fun FlasherScreen(vm: AppViewModel) {
                 }
                 if (slot != null) {
                     HorizontalDivider()
-                    InfoRow("Slot", slot.suffix.ifEmpty { "default" } + if (slot.isActive) " (Active)" else " (Inactive)")
-                    slot.unbootable?.let { InfoRow("Unbootable", if (it) "Yes" else "No") }
-                    slot.successful?.let { InfoRow("Marked Successful", if (it) "Yes" else "No") }
-                    InfoRow("Boot Format", slot.bootFmt ?: "")
-                    InfoRow("Header Version", slot.headerVersion ?: "")
-                    InfoRow("Kernel Fmt", slot.bootFmt ?: "")
-                    InfoRow("Ramdisk Fmt", slot.ramdiskFmt ?: "")
-                    InfoRow("Ramdisk Location", slot.ramdiskLocation ?: "")
-                    InfoRow("Boot SHA1", slot.bootSha1 ?: "")
-                    InfoRow("Slot Kernel Version", slot.kernelVersion ?: "")
-                    InfoRow("Vendor DLKM", if (!slot.hasVendorDlkm) "Not found" else if (slot.vendorDlkmMounted) "Mounted" else if (slot.vendorDlkmMapped) "Mapped (unmounted)" else "Unmapped")
-                    slot.error?.let { Text("Slot error: $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                    val slotLine = slot.suffix.ifEmpty { defaultLower } +
+                        stringResource(if (slot.isActive) R.string.active_paren else R.string.inactive_paren)
+                    InfoRow(stringResource(R.string.slot_label), slotLine)
+                    slot.unbootable?.let { InfoRow(stringResource(R.string.unbootable), if (it) stringResource(R.string.yes) else stringResource(R.string.no)) }
+                    slot.successful?.let { InfoRow(stringResource(R.string.marked_successful), if (it) stringResource(R.string.yes) else stringResource(R.string.no)) }
+                    InfoRow(stringResource(R.string.boot_format), slot.bootFmt ?: "")
+                    InfoRow(stringResource(R.string.header_version), slot.headerVersion ?: "")
+                    InfoRow(stringResource(R.string.kernel_fmt), slot.bootFmt ?: "")
+                    InfoRow(stringResource(R.string.ramdisk_fmt), slot.ramdiskFmt ?: "")
+                    InfoRow(stringResource(R.string.ramdisk_location), slot.ramdiskLocation ?: "")
+                    InfoRow(stringResource(R.string.boot_sha1), slot.bootSha1 ?: "")
+                    InfoRow(stringResource(R.string.slot_kernel_version), slot.kernelVersion ?: "")
+                    InfoRow(
+                        stringResource(R.string.vendor_dlkm),
+                        if (!slot.hasVendorDlkm) stringResource(R.string.not_found)
+                        else if (slot.vendorDlkmMounted) stringResource(R.string.mounted)
+                        else if (slot.vendorDlkmMapped) stringResource(R.string.mapped_unmounted)
+                        else stringResource(R.string.unmapped)
+                    )
+                    slot.error?.let { Text(stringResource(R.string.slot_error, it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 } else if (rootGranted && !vm.flasherRefreshing) {
-                    Text("No slot details loaded.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.no_slot_details), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
 
         item {
-            SectionCard("Flash", alpha = gatedAlpha) {
+            SectionCard(stringResource(R.string.flash_title), alpha = gatedAlpha) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Auto-backup before flashing", style = MaterialTheme.typography.bodyMedium)
-                        Text("Saved to working folder when available", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.auto_backup), style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.auto_backup_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Switch(
                         checked = vm.autoBackupBeforeFlash,
@@ -1287,19 +1341,19 @@ private fun FlasherScreen(vm: AppViewModel) {
                     onClick = { ak3Launcher.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
                     enabled = controlsEnabled,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Flash AK3 Zip") }
+                ) { Text(stringResource(R.string.flash_ak3)) }
                 OutlinedButton(
                     onClick = { ak3MkLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
                     enabled = controlsEnabled,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Flash AK3 Zip (mkbootfs)") }
+                ) { Text(stringResource(R.string.flash_ak3_mkbootfs)) }
                 OutlinedButton(
                     onClick = { ksuLauncher.launch(arrayOf("*/*")) },
                     enabled = controlsEnabled,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Flash KernelSU LKM Driver (.ko)") }
+                ) { Text(stringResource(R.string.flash_ksu)) }
                 HorizontalDivider()
-                Text("Flash partition image to ${vm.selectedSlotSuffix.ifEmpty { "default" }} slot:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.flash_part_image_slot, slotDisplay), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (slot != null) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         for (p in slot.availablePartitions) {
@@ -1314,17 +1368,17 @@ private fun FlasherScreen(vm: AppViewModel) {
                         }
                     }
                 } else {
-                    Text("Partition list unavailable.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.partition_list_unavailable), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
 
         item {
-            SectionCard("Backup", alpha = gatedAlpha) {
+            SectionCard(stringResource(R.string.backup_title), alpha = gatedAlpha) {
                 if (slot == null || slot.availablePartitions.isEmpty()) {
-                    Text("Available partitions will appear once device info is loaded.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.backup_partitions_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
-                    Text("Select partitions to back up to the working folder:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.backup_select_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     for (p in slot.availablePartitions) {
                         CheckRow(p.name, p.name in backupSelection, rootGranted && !vm.flasherRunning) {
                             backupSelection = if (it) backupSelection + p.name else backupSelection - p.name
@@ -1334,17 +1388,17 @@ private fun FlasherScreen(vm: AppViewModel) {
                         onClick = { vm.backupSelected(backupSelection) },
                         enabled = controlsEnabled && vm.workingFolder.isNotBlank() && backupSelection.isNotEmpty(),
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Backup Selected Partitions") }
+                    ) { Text(stringResource(R.string.backup_selected)) }
                 }
                 HorizontalDivider()
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Saved backups", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { vm.refreshFlasher() }, enabled = controlsEnabled) { Text("Refresh") }
+                    Text(stringResource(R.string.saved_backups), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { vm.refreshFlasher() }, enabled = controlsEnabled) { Text(stringResource(R.string.refresh)) }
                 }
                 if (vm.backups.isEmpty()) {
                     Text(
-                        if (vm.workingFolder.isBlank()) "Select a working folder to see backups."
-                        else "No backups found in ${vm.workingFolder}/KernelFlasher/backups",
+                        if (vm.workingFolder.isBlank()) stringResource(R.string.select_folder_backups)
+                        else stringResource(R.string.no_backups_found, vm.workingFolder),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1356,11 +1410,11 @@ private fun FlasherScreen(vm: AppViewModel) {
                         ) {
                             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(b.name, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                Text("type: ${b.type} • kernel: ${b.kernelVersion.ifBlank { "—" }}", style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.backup_type_kernel, b.type, b.kernelVersion.ifBlank { "—" }), style = MaterialTheme.typography.bodySmall)
                                 if (b.type == "raw") {
-                                    Text("partitions: ${b.hashes.keys.joinToString(", ").ifEmpty { "—" }}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(stringResource(R.string.backup_partitions_list, b.hashes.keys.joinToString(", ").ifEmpty { "—" }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 } else if (b.filename != null) {
-                                    Text("file: ${b.filename}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(stringResource(R.string.backup_file, b.filename), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     if (b.type == "raw") {
@@ -1371,19 +1425,19 @@ private fun FlasherScreen(vm: AppViewModel) {
                                             },
                                             enabled = controlsEnabled,
                                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                                        ) { Text("Restore", fontSize = 12.sp) }
+                                        ) { Text(stringResource(R.string.restore), fontSize = 12.sp) }
                                     } else {
                                         OutlinedButton(
                                             onClick = { pendingBackupFlash = b },
                                             enabled = controlsEnabled,
                                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                                        ) { Text("Flash AK3", fontSize = 12.sp) }
+                                        ) { Text(stringResource(R.string.flash_ak3_short), fontSize = 12.sp) }
                                     }
                                     OutlinedButton(
                                         onClick = { deleteTarget = b },
                                         enabled = controlsEnabled,
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                                    ) { Text("Delete", fontSize = 12.sp) }
+                                    ) { Text(stringResource(R.string.delete), fontSize = 12.sp) }
                                 }
                             }
                         }
@@ -1393,31 +1447,31 @@ private fun FlasherScreen(vm: AppViewModel) {
         }
 
         item {
-            SectionCard("Vendor DLKM", alpha = gatedAlpha) {
+            SectionCard(stringResource(R.string.vendor_dlkm), alpha = gatedAlpha) {
                 val vendorStatus = when {
-                    slot == null -> "Unknown"
-                    !slot.hasVendorDlkm -> "Not found"
-                    slot.vendorDlkmMounted -> "Mounted"
-                    slot.vendorDlkmMapped -> "Mapped (unmounted)"
-                    else -> "Unmapped"
+                    slot == null -> stringResource(R.string.unknown)
+                    !slot.hasVendorDlkm -> stringResource(R.string.not_found)
+                    slot.vendorDlkmMounted -> stringResource(R.string.mounted)
+                    slot.vendorDlkmMapped -> stringResource(R.string.mapped_unmounted)
+                    else -> stringResource(R.string.unmapped)
                 }
-                InfoRow("Status", vendorStatus)
+                InfoRow(stringResource(R.string.status_label), vendorStatus)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    OutlinedButton(onClick = { vm.vendorDlkmAction("mount") }, enabled = controlsEnabled) { Text("Mount") }
-                    OutlinedButton(onClick = { vm.vendorDlkmAction("unmount") }, enabled = controlsEnabled) { Text("Unmount") }
-                    OutlinedButton(onClick = { vm.vendorDlkmAction("map") }, enabled = controlsEnabled) { Text("Map") }
-                    OutlinedButton(onClick = { vm.vendorDlkmAction("unmap") }, enabled = controlsEnabled) { Text("Unmap") }
+                    OutlinedButton(onClick = { vm.vendorDlkmAction("mount") }, enabled = controlsEnabled) { Text(stringResource(R.string.mount)) }
+                    OutlinedButton(onClick = { vm.vendorDlkmAction("unmount") }, enabled = controlsEnabled) { Text(stringResource(R.string.unmount)) }
+                    OutlinedButton(onClick = { vm.vendorDlkmAction("map") }, enabled = controlsEnabled) { Text(stringResource(R.string.map)) }
+                    OutlinedButton(onClick = { vm.vendorDlkmAction("unmap") }, enabled = controlsEnabled) { Text(stringResource(R.string.unmap)) }
                 }
             }
         }
 
         item {
-            SectionCard("Logs, Slot & Reboot", alpha = gatedAlpha) {
+            SectionCard(stringResource(R.string.logs_slot_reboot), alpha = gatedAlpha) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    OutlinedButton(onClick = { vm.saveToolLog("dmesg") }, enabled = controlsEnabled && vm.workingFolder.isNotBlank()) { Text("Save dmesg") }
-                    OutlinedButton(onClick = { vm.saveToolLog("logcat") }, enabled = controlsEnabled && vm.workingFolder.isNotBlank()) { Text("Save logcat") }
-                    OutlinedButton(onClick = { vm.saveToolLog("ramoops") }, enabled = controlsEnabled && vm.workingFolder.isNotBlank() && details?.hasRamoops == true) { Text("Save ramoops") }
-                    OutlinedButton(onClick = { vm.saveFlasherLog() }, enabled = rootGranted && vm.workingFolder.isNotBlank()) { Text("Save flasher log") }
+                    OutlinedButton(onClick = { vm.saveToolLog("dmesg") }, enabled = controlsEnabled && vm.workingFolder.isNotBlank()) { Text(stringResource(R.string.save_dmesg)) }
+                    OutlinedButton(onClick = { vm.saveToolLog("logcat") }, enabled = controlsEnabled && vm.workingFolder.isNotBlank()) { Text(stringResource(R.string.save_logcat)) }
+                    OutlinedButton(onClick = { vm.saveToolLog("ramoops") }, enabled = controlsEnabled && vm.workingFolder.isNotBlank() && details?.hasRamoops == true) { Text(stringResource(R.string.save_ramoops)) }
+                    OutlinedButton(onClick = { vm.saveFlasherLog() }, enabled = rootGranted && vm.workingFolder.isNotBlank()) { Text(stringResource(R.string.save_flasher_log)) }
                 }
                 HorizontalDivider()
                 if (details?.isAb == true) {
@@ -1426,22 +1480,22 @@ private fun FlasherScreen(vm: AppViewModel) {
                         enabled = controlsEnabled,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Switch active slot to ${if (details.slotSuffix == "_a") "B" else "A"}")
+                        Text(stringResource(R.string.switch_active_slot, if (details.slotSuffix == "_a") "B" else "A"))
                     }
                 }
-                Text("Reboot", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.reboot), fontWeight = FontWeight.SemiBold)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    OutlinedButton(onClick = { rebootTarget = "system" }, enabled = controlsEnabled) { Text("System") }
-                    OutlinedButton(onClick = { rebootTarget = "recovery" }, enabled = controlsEnabled) { Text("Recovery") }
-                    OutlinedButton(onClick = { rebootTarget = "bootloader" }, enabled = controlsEnabled) { Text("Bootloader") }
-                    OutlinedButton(onClick = { rebootTarget = "download" }, enabled = controlsEnabled) { Text("Download") }
-                    OutlinedButton(onClick = { rebootTarget = "edl" }, enabled = controlsEnabled) { Text("EDL") }
+                    OutlinedButton(onClick = { rebootTarget = "system" }, enabled = controlsEnabled) { Text(stringResource(R.string.reboot_system)) }
+                    OutlinedButton(onClick = { rebootTarget = "recovery" }, enabled = controlsEnabled) { Text(stringResource(R.string.reboot_recovery)) }
+                    OutlinedButton(onClick = { rebootTarget = "bootloader" }, enabled = controlsEnabled) { Text(stringResource(R.string.reboot_bootloader)) }
+                    OutlinedButton(onClick = { rebootTarget = "download" }, enabled = controlsEnabled) { Text(stringResource(R.string.reboot_download)) }
+                    OutlinedButton(onClick = { rebootTarget = "edl" }, enabled = controlsEnabled) { Text(stringResource(R.string.reboot_edl)) }
                 }
             }
         }
 
         item {
-            SectionCard("Flash / Backup Log", alpha = gatedAlpha) {
+            SectionCard(stringResource(R.string.flash_backup_log), alpha = gatedAlpha) {
                 vm.flasherResult?.let { res ->
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
@@ -1451,19 +1505,19 @@ private fun FlasherScreen(vm: AppViewModel) {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 if (vm.lastAk3Name != null && rootGranted) {
                                     TextButton(onClick = { vm.saveLastAk3AsBackup() }, enabled = controlsEnabled && vm.workingFolder.isNotBlank()) {
-                                        Text("Save AK3 zip as backup")
+                                        Text(stringResource(R.string.save_ak3_backup))
                                     }
                                 }
-                                TextButton(onClick = { vm.clearFlasherResult() }) { Text("Dismiss") }
+                                TextButton(onClick = { vm.clearFlasherResult() }) { Text(stringResource(R.string.dismiss)) }
                             }
                         }
                     }
                 }
                 if (vm.flasherRunning) {
                     OutlinedButton(
-                        onClick = { vm.showMessage("Kernel Flasher jobs run as root; wait for completion or reboot if a flash hangs.") },
+                        onClick = { vm.showMessage(flasherWorkingMsg) },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Working… (root operation in progress)") }
+                    ) { Text(stringResource(R.string.working_root)) }
                 }
                 LogPanel(
                     lines = vm.flasherLog,
@@ -1492,34 +1546,48 @@ private fun FlasherRootBanner(vm: AppViewModel) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (status) {
                 RootStatus.GRANTED -> {
-                    Text("🔓 Root access confirmed", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.root_granted_title), fontWeight = FontWeight.Bold)
                     Text(
-                        "Kernel Flasher options are enabled. Backups and logs are saved under <working folder>/KernelFlasher.",
+                        stringResource(R.string.root_granted_desc),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
                 RootStatus.CHECKING -> {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        Text("Checking root access… Kernel Flasher options are greyed out.", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.root_checking), fontWeight = FontWeight.SemiBold)
                     }
                 }
                 RootStatus.DENIED -> {
-                    Text("🔒 Root access required", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.root_locked_title), fontWeight = FontWeight.Bold)
                     Text(
-                        "Kernel Flasher options are greyed out and disabled until the app confirms root access (uid 0 via su). Ripp-N-Flash extraction and ARB scan work without root.",
+                        stringResource(R.string.root_locked_desc),
                         style = MaterialTheme.typography.bodySmall
                     )
                     Text(
-                        "If root is denied: on KernelSU Next open Superuser -> Ripp-N-Flash -> enable Superuser (and keep SU compatibility enabled); on Magisk/APatch approve the root request, then tap below.",
+                        stringResource(R.string.root_denied_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Button(onClick = { vm.refreshRoot() }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Grant / Recheck Root Access")
+                        Text(stringResource(R.string.grant_recheck_root))
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun rebootDestLabel(dest: String): String {
+    return stringResource(
+        when (dest) {
+            "system" -> R.string.reboot_system
+            "recovery" -> R.string.reboot_recovery
+            "bootloader" -> R.string.reboot_bootloader
+            "download" -> R.string.reboot_download
+            "edl" -> R.string.reboot_edl
+            else -> R.string.reboot_system
+        }
+    )
 }

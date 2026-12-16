@@ -57,6 +57,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -405,29 +406,36 @@ private fun AppRoot(vm: AppViewModel) {
             )
         },
         bottomBar = {
+            val navColors = NavigationBarItemDefaults.colors(
+                indicatorColor = Color.Transparent
+            )
             NavigationBar {
                 NavigationBarItem(
                     selected = tab == 0,
                     onClick = { tab = 0 },
-                    icon = { Text("📦", fontSize = 20.sp) },
+                    colors = navColors,
+                    icon = { NavIcon("📦", tab == 0) },
                     label = { Text(stringResource(R.string.tab_extractor), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, fontSize = 10.sp) }
                 )
                 NavigationBarItem(
                     selected = tab == 1,
                     onClick = { tab = 1 },
-                    icon = { Text("🧪", fontSize = 20.sp) },
+                    colors = navColors,
+                    icon = { NavIcon("🧪", tab == 1) },
                     label = { Text(stringResource(R.string.tab_arb), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, fontSize = 10.sp) }
                 )
                 NavigationBarItem(
                     selected = tab == 2,
                     onClick = { tab = 2 },
-                    icon = { Text(if (vm.rootStatus == RootStatus.GRANTED) "🔓" else "🔒", fontSize = 20.sp) },
+                    colors = navColors,
+                    icon = { NavIcon(if (vm.rootStatus == RootStatus.GRANTED) "🔓" else "🔒", tab == 2) },
                     label = { Text(stringResource(R.string.tab_flasher), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, fontSize = 10.sp) }
                 )
                 NavigationBarItem(
                     selected = tab == 3,
                     onClick = { tab = 3 },
-                    icon = { Text("⬆", fontSize = 20.sp) },
+                    colors = navColors,
+                    icon = { NavIcon("ℹ️", tab == 3) },
                     label = { Text(stringResource(R.string.tab_about), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, fontSize = 10.sp) }
                 )
             }
@@ -441,6 +449,21 @@ private fun AppRoot(vm: AppViewModel) {
                 else -> UpdatesScreen(vm)
             }
         }
+    }
+}
+
+@Composable
+private fun NavIcon(icon: String, selected: Boolean) {
+    Box(
+        modifier = Modifier
+            .size(width = 60.dp, height = 30.dp)
+            .background(
+                color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                shape = RoundedCornerShape(50)
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(icon, fontSize = 22.sp, lineHeight = 26.sp)
     }
 }
 

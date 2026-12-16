@@ -237,6 +237,7 @@ val LanguageOptions = listOf(
     "fr" to R.string.lang_french,
     "de" to R.string.lang_german,
     "zh-CN" to R.string.lang_chinese,
+    "zh-TW" to R.string.lang_traditional_chinese,
     "ja" to R.string.lang_japanese,
     "ko" to R.string.lang_korean,
     "hi" to R.string.lang_hindi,

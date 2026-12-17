@@ -337,13 +337,14 @@ object FlasherManager {
                 }
             }
             if (ramdiskFmt == null) {
-                val vendorBoot = findBlockDeviceCtx(context, "vendor_boot", slotSuffix, ctx)
-                if (vendorBoot != null) {
-                    val out = magiskUnpack(context, work, vendorBoot)
+                for (vendorPart in listOf("vendor_boot", "vendor_kernel_boot")) {
+                    val vendorDevice = findBlockDeviceCtx(context, vendorPart, slotSuffix, ctx) ?: continue
+                    val out = magiskUnpack(context, work, vendorDevice)
                     val fmt = parseVendorRamdisk(out)
                     if (fmt != null) {
                         ramdiskFmt = fmt
-                        ramdiskLocation = "vendor_boot.img"
+                        ramdiskLocation = "$vendorPart.img"
+                        break
                     }
                 }
             }

@@ -775,6 +775,8 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         private set
     var rootSourcePartition by mutableStateOf("")
         private set
+    var rootSourceIsVendor by mutableStateOf(false)
+        private set
     var rootFileKmi by mutableStateOf("")
         private set
     var rootKmiManual by mutableStateOf("")
@@ -864,6 +866,12 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         rootKmiManual = kmi
     }
 
+    fun selectRootSourcePartition(partition: String) {
+        if (partition == "vendor_boot" || partition == "vendor_kernel_boot") {
+            rootSourcePartition = partition
+        }
+    }
+
     fun pickRootImageUri(uri: Uri) {
         rootFileProbing = true
         viewModelScope.launch(Dispatchers.IO) {
@@ -876,6 +884,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                     rootSourceImagePath = file.absolutePath
                     rootSourceImageName = file.name
                     rootSourcePartition = probe.partition
+                    rootSourceIsVendor = probe.isVendorBoot
                     rootFileKmi = probe.detectedKmi
                     rootKmiManual = ""
                     rootFileProbing = false
@@ -934,7 +943,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             return
         }
         val effectivePartition = if (sourceImage != null) rootSourcePartition.ifBlank { "boot" } else partition
-        if (effectivePartition != "boot" && effectivePartition != "init_boot") {
+        if (effectivePartition !in listOf("boot", "init_boot", "vendor_boot", "vendor_kernel_boot")) {
             uiMessage = s(R.string.msg_root_invalid_image, "unsupported partition")
             return
         }

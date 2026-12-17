@@ -1177,24 +1177,25 @@ private fun RootPatchScreen(vm: AppViewModel) {
     }
 
     val availableBootParts = slot?.availablePartitions?.map { it.name }
-        ?.filter { it == "boot" || it == "init_boot" } ?: emptyList()
+        ?.filter { it in listOf("boot", "init_boot", "vendor_boot", "vendor_kernel_boot") } ?: emptyList()
     val allowedRootParts = availableBootParts.filter { p ->
         when (rootSolution.kind) {
             RootPatchKind.APATCH -> p == "boot"
-            else -> p == "boot" || (p == "init_boot" && rootSolution.supportsInitBoot)
+            else -> true
         }
     }
     val defaultRootPart = when {
         rootSolution.kind == RootPatchKind.APATCH -> "boot"
         "init_boot" in allowedRootParts -> "init_boot"
         "boot" in allowedRootParts -> "boot"
+        allowedRootParts.isNotEmpty() -> allowedRootParts.first()
         else -> "boot"
     }
     val selectedDevicePart = vm.rootTargetPartition.takeIf { it in allowedRootParts } ?: defaultRootPart
     val sourceIsFile = vm.rootImageSource == "file"
     val sourcePart = if (sourceIsFile) vm.rootSourcePartition.ifBlank { "boot" } else selectedDevicePart
     val sourceKmi = if (sourceIsFile) vm.rootKmiManual.ifBlank { vm.rootFileKmi } else vm.rootKmi
-    val fileReady = !sourceIsFile || (vm.rootSourceImagePath != null && vm.rootSourcePartition in listOf("boot", "init_boot") && !vm.rootFileProbing)
+    val fileReady = !sourceIsFile || (vm.rootSourceImagePath != null && vm.rootSourcePartition in listOf("boot", "init_boot", "vendor_boot", "vendor_kernel_boot") && !vm.rootFileProbing)
     val fileKmiMissing = sourceIsFile && rootSolution.kind == RootPatchKind.KSU && sourceKmi.isBlank()
     val apatchFileBad = sourceIsFile && rootSolution.kind == RootPatchKind.APATCH && sourcePart != "boot"
     val canStartPatch = controlsEnabled && if (sourceIsFile) fileReady && !fileKmiMissing && !apatchFileBad && details != null else allowedRootParts.isNotEmpty()
@@ -1409,6 +1410,29 @@ private fun RootPatchScreen(vm: AppViewModel) {
                     if (vm.rootSourceImageName.isNotBlank() && !vm.rootFileProbing) {
                         Text(stringResource(R.string.root_selected_image, vm.rootSourceImageName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
                         Text(stringResource(R.string.root_detected_partition, vm.rootSourcePartition), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+                        if (vm.rootSourceIsVendor) {
+                            Text(stringResource(R.string.root_partition_label), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                for (vp in listOf("vendor_boot", "vendor_kernel_boot")) {
+                                    val isSelected = vm.rootSourcePartition == vp
+                                    val pad = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
+                                    if (isSelected) {
+                                        Button(
+                                            onClick = { vm.selectRootSourcePartition(vp) },
+                                            enabled = controlsEnabled,
+                                            contentPadding = pad
+                                        ) { Text(vp, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 2, softWrap = true, textAlign = TextAlign.Center) }
+                                    } else {
+                                        OutlinedButton(
+                                            onClick = { vm.selectRootSourcePartition(vp) },
+                                            enabled = controlsEnabled,
+                                            contentPadding = pad
+                                        ) { Text(vp, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 2, softWrap = true, textAlign = TextAlign.Center) }
+                                    }
+                                }
+                            }
+                            Text(stringResource(R.string.root_vendor_boot_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+                        }
                         if (rootSolution.kind == RootPatchKind.KSU) {
                             Text(stringResource(R.string.root_kmi_label), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                             Box {
@@ -1512,15 +1536,14 @@ private fun RootPatchScreen(vm: AppViewModel) {
                     if (allowedRootParts.isEmpty()) {
                         Text(stringResource(R.string.msg_root_partition_unavailable), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                     } else {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             for (p in allowedRootParts) {
                                 val isSelected = p == selectedDevicePart
-                                val pad = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                                val pad = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
                                 if (isSelected) {
                                     Button(
                                         onClick = { vm.selectRootPartition(p) },
                                         enabled = controlsEnabled,
-                                        modifier = Modifier.weight(1f).heightIn(min = 52.dp),
                                         contentPadding = pad
                                     ) {
                                         Text(
@@ -1536,7 +1559,6 @@ private fun RootPatchScreen(vm: AppViewModel) {
                                     OutlinedButton(
                                         onClick = { vm.selectRootPartition(p) },
                                         enabled = controlsEnabled,
-                                        modifier = Modifier.weight(1f).heightIn(min = 52.dp),
                                         contentPadding = pad
                                     ) {
                                         Text(

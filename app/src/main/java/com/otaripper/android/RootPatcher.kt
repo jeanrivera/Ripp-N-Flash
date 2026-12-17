@@ -44,6 +44,7 @@ data class BootImageProbe(
     val headerVersion: Int,
     val kernelSize: Long,
     val osVersion: String,
+    val isVendorBoot: Boolean = false,
 )
 
 object RootSolutionCatalog {
@@ -187,8 +188,18 @@ object RootPatcher {
         val read = file.inputStream().use { it.read(header) }
         if (read < 48) throw IllegalStateException("File header is incomplete")
         val magic = String(header, 0, 8, Charsets.US_ASCII)
+        if (magic.startsWith("VNDRBOOT")) {
+            val headerVersion = le32(header, 8).toInt()
+            if (headerVersion !in 1..4) {
+                throw IllegalStateException("Unsupported vendor boot header version $headerVersion")
+            }
+            val vendorRamdiskSize = le32(header, 24)
+            val lowerName = file.name.lowercase(Locale.US)
+            val partition = if (lowerName.contains("vendor_kernel_boot")) "vendor_kernel_boot" else "vendor_boot"
+            return BootImageProbe(partition, "", headerVersion, vendorRamdiskSize, "", isVendorBoot = true)
+        }
         if (!magic.startsWith("ANDROID!")) {
-            throw IllegalStateException("File magic is not ANDROID! (only boot.img / init_boot.img are supported)")
+            throw IllegalStateException("File magic is not ANDROID! or VNDRBOOT (unsupported image type)")
         }
         val kernelSize = le32(header, 8)
         val headerVersion = le32(header, 40).toInt()
@@ -305,7 +316,7 @@ object RootPatcher {
         flash: Boolean = true,
         sourceImage: File? = null,
     ): RootPatchOutcome {
-        require(targetPartition == "boot" || targetPartition == "init_boot") {
+        require(targetPartition in listOf("boot", "init_boot", "vendor_boot", "vendor_kernel_boot")) {
             "Unsupported target partition: $targetPartition"
         }
         if (!flash && workingFolder.isNullOrBlank()) {
@@ -319,8 +330,8 @@ object RootPatcher {
         } else if (slot.availablePartitions.none { it.name == targetPartition }) {
             throw IllegalStateException("Partition $targetPartition${slot.suffix} is not available on this slot.")
         }
-        if (solution.kind == RootPatchKind.KSU && targetPartition == "init_boot" && kmi.isBlank()) {
-            throw IllegalStateException("KMI version is required for init_boot images.")
+        if (solution.kind == RootPatchKind.KSU && targetPartition != "boot" && kmi.isBlank()) {
+            throw IllegalStateException("KMI version is required for $targetPartition images.")
         }
         if (channel == RootChannel.DEV_CI && githubToken.isBlank()) {
             throw IllegalStateException("Dev / CI builds require a GitHub token.")
@@ -489,8 +500,9 @@ object RootPatcher {
             if (!dest.exists() || dest.length() < 4096) throw IllegalStateException("Copied image is empty")
             val head = ByteArray(8)
             dest.inputStream().use { it.read(head) }
-            if (!String(head, Charsets.US_ASCII).startsWith("ANDROID!")) {
-                throw IllegalStateException("Selected file is not a valid boot.img / init_boot.img")
+            val magic = String(head, Charsets.US_ASCII)
+            if (!magic.startsWith("ANDROID!") && !magic.startsWith("VNDRBOOT")) {
+                throw IllegalStateException("Selected file is not a valid boot / vendor_boot image")
             }
         } else {
             dumpPartition(context, partition, slotSuffix, dest, log)
@@ -548,8 +560,8 @@ object RootPatcher {
         val head = ByteArray(8)
         file.inputStream().use { input -> input.read(head) }
         val magic = String(head, Charsets.US_ASCII)
-        if (!magic.startsWith("ANDROID!")) {
-            throw IllegalStateException("Patched output is not a valid boot image (magic '$magic')")
+        if (!magic.startsWith("ANDROID!") && !magic.startsWith("VNDRBOOT")) {
+            throw IllegalStateException("Patched output is not a valid boot/vendor_boot image (magic '$magic')")
         }
     }
 

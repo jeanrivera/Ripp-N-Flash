@@ -6,11 +6,11 @@ Android app combining **otaripper** (Rust OTA extractor) with **KernelFlasher** 
 
 - **Package:** `com.otaripper.android`
 - **App name:** Ripp-N-Flash
-- **Version:** 1.2.0 (build 7)
+- **Version:** 1.2.1 (build 8)
 - **Min SDK:** 29 (Android 10), **Target/Compile SDK:** 36
 - **ABI:** arm64-v8a
 - **GitHub:** https://github.com/jeanrivera/Ripp-N-Flash
-- **Release APK:** [Ripp-N-Flash latest release](https://github.com/jeanrivera/Ripp-N-Flash/releases/latest) (asset `Ripp-N-Flash-1.2.0-release.apk`)
+- **Release APK:** [Ripp-N-Flash latest release](https://github.com/jeanrivera/Ripp-N-Flash/releases/latest) (asset `Ripp-N-Flash-1.2.1-release.apk`)
 
 ## Features
 
@@ -39,13 +39,14 @@ All controls are disabled and dimmed until the app verifies `su` returns uid 0. 
 - All helper binaries and AK3 scripts are bundled inside the APK (assets/bin, assets) and extracted at runtime — no Termux or other app needed.
 
 ### Root Patch (new tab; greyed out/locked until root is confirmed)
-A dedicated root-gated tab for downloading and patching root solutions for `boot` / `init_boot`:
+A dedicated root-gated tab for downloading and patching root solutions for `boot`, `init_boot`, `vendor_boot`, and `vendor_kernel_boot` (where available):
 - **Supported root solutions:** KernelSU-Next, KernelSU, BakaSU (ReSukiSU), FinaSU, SukiSU-Nova, YukiSU, Magisk, and APatch.
 - **Live online sources:** selects release / beta (where available) / Dev-CI channel and queries the project's official GitHub repository in real time. No root binaries, LKM modules, or manager APKs are bundled in the app. CI artifacts require an optional GitHub token with Actions read access.
 - **Live source status:** shows the resolved release tag, matching manager APK, ksud/LKM assets for the device KMI, or CI run info as soon as a solution/channel is selected.
 - **Image source:**
-  - **Device partition:** reads `boot` / `init_boot` from the selected slot (A/B if present).
-  - **Image file:** pick a self-provided `boot.img` / `init_boot.img`. The app validates the boot image header and automatically detects whether it is `boot` or `init_boot`, and auto-detects the KMI from the kernel when present (`boot.img`). For `init_boot.img` (no kernel), a KMI version dropdown is provided.
+  - **Device partition:** reads `boot`, `init_boot`, `vendor_boot`, or `vendor_kernel_boot` from the selected slot (A/B if present), filtered per root solution (APatch: `boot` only).
+  - **Image file:** pick a self-provided boot or vendor boot image (`boot.img`, `init_boot.img`, `vendor_boot.img`, `vendor_kernel_boot.img`). The app validates the header and auto-detects the image type (`ANDROID!` boot header vs `VNDRBOOT` vendor boot header), and auto-detects the KMI from the kernel when present (`boot.img`). For `init_boot`, `vendor_boot`, or `vendor_kernel_boot` (no kernel in the image), a KMI version dropdown is provided. Vendor boot images can be switched between `vendor_boot` and `vendor_kernel_boot` targets.
+- **Vendor boot support:** `vendor_boot` (used as the ramdisk partition on some devices) is supported with KernelSU-family `ksud` and Magisk; `vendor_kernel_boot` (newer split vendor boot partition) is selectable for vendor boot images. APatch patches the kernel, so it remains `boot`-only.
 - **Root solution actions:**
   - **Patch & Flash Root Image:** downloads the matching patch tools, patches the image, saves a copy, auto-backs up the target partition (optional), and flashes the selected slot with inactive-slot warnings.
   - **Patch Only & Save:** patches without flashing and automatically saves the patched image to `<working folder>/<Root Solution>/` (e.g. `KernelSU-Next/`).

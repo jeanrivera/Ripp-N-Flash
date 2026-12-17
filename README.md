@@ -2,15 +2,15 @@
 
 ![Ripp-N-Flash logo](logo-preview.png)
 
-Android app combining **otaripper** (Rust OTA extractor) with **KernelFlasher** root kernel-flashing tools in a single self-contained APK.
+Android app combining **otaripper** (Rust OTA extractor) with **KernelFlasher** root kernel-flashing tools and a live **Root Patch** tab for patching `boot` / `init_boot` with popular root solutions, in a single self-contained APK.
 
 - **Package:** `com.otaripper.android`
 - **App name:** Ripp-N-Flash
-- **Version:** 1.1.4 (build 6)
+- **Version:** 1.2.0 (build 7)
 - **Min SDK:** 29 (Android 10), **Target/Compile SDK:** 36
 - **ABI:** arm64-v8a
 - **GitHub:** https://github.com/jeanrivera/Ripp-N-Flash
-- **Release APK:** [Ripp-N-Flash latest release](https://github.com/jeanrivera/Ripp-N-Flash/releases/latest) (asset `Ripp-N-Flash-1.1.4-release.apk`)
+- **Release APK:** [Ripp-N-Flash latest release](https://github.com/jeanrivera/Ripp-N-Flash/releases/latest) (asset `Ripp-N-Flash-1.2.0-release.apk`)
 
 ## Features
 
@@ -23,6 +23,8 @@ Android app combining **otaripper** (Rust OTA extractor) with **KernelFlasher** 
 - **ARB Scan:** Qualcomm OEM anti-rollback metadata from bootloader image, OTA zip, payload.bin, EDL folder, or URL.
 - **This Device ARB:** root-gated check that reads the active slot's bootloader partition (`xbl_config`) and reports the current device ARB index (e.g., `ARB 1`, Major/Minor) using otaripper's arbscan.
 - Foreground service + wake lock keep long jobs alive with screen off.
+- **Live extraction notification:** shows current status and a progress bar while extracting; on success it changes to a dismissible **Extraction successful** reminder notification that stays until the user dismisses or taps it (tapping opens the app).
+- The app version is shown next to the main title.
 
 ### Kernel Flasher (greyed out/locked until root is confirmed)
 All controls are disabled and dimmed until the app verifies `su` returns uid 0. Root must be provided by the user's root manager (Magisk / KernelSU / KernelSU Next / APatch).
@@ -36,13 +38,30 @@ All controls are disabled and dimmed until the app verifies `su` returns uid 0. 
 - Vendor DLKM mount/unmount/map/unmap, switch active slot, save dmesg/logcat/ramoops, save logs, reboot to system/recovery/bootloader/download/EDL.
 - All helper binaries and AK3 scripts are bundled inside the APK (assets/bin, assets) and extracted at runtime — no Termux or other app needed.
 
+### Root Patch (new tab; greyed out/locked until root is confirmed)
+A dedicated root-gated tab for downloading and patching root solutions for `boot` / `init_boot`:
+- **Supported root solutions:** KernelSU-Next, KernelSU, BakaSU (ReSukiSU), FinaSU, SukiSU-Nova, YukiSU, Magisk, and APatch.
+- **Live online sources:** selects release / beta (where available) / Dev-CI channel and queries the project's official GitHub repository in real time. No root binaries, LKM modules, or manager APKs are bundled in the app. CI artifacts require an optional GitHub token with Actions read access.
+- **Live source status:** shows the resolved release tag, matching manager APK, ksud/LKM assets for the device KMI, or CI run info as soon as a solution/channel is selected.
+- **Image source:**
+  - **Device partition:** reads `boot` / `init_boot` from the selected slot (A/B if present).
+  - **Image file:** pick a self-provided `boot.img` / `init_boot.img`. The app validates the boot image header and automatically detects whether it is `boot` or `init_boot`, and auto-detects the KMI from the kernel when present (`boot.img`). For `init_boot.img` (no kernel), a KMI version dropdown is provided.
+- **Root solution actions:**
+  - **Patch & Flash Root Image:** downloads the matching patch tools, patches the image, saves a copy, auto-backs up the target partition (optional), and flashes the selected slot with inactive-slot warnings.
+  - **Patch Only & Save:** patches without flashing and automatically saves the patched image to `<working folder>/<Root Solution>/` (e.g. `KernelSU-Next/`).
+  - **Download & Install Manager APK:** downloads the manager APK matching the selected root solution and channel and opens Android's installer.
+- **APatch:** requires only `boot` (kernel patch) and an APatch SuperKey.
+- **Logs:** root patch actions and results are shown in a dedicated Root Patch log/result card on the same tab.
+- **Self-contained root tools:** helpers such as `magiskboot` are used from the app's existing KernelFlasher helper set; root solution artifacts are fetched live from GitHub at runtime.
+
 ### Themes, Fonts, Updates, About
 - Themes: System default, Light, Dark, AMOLED Black (pure black), Midnight Blue, Dynamic (Material You).
 - Fonts: **JetBrains Mono (default)** plus System (Roboto), System Monospace, Sans Serif, Serif.
 - Updates:
   - **KernelFlasher helpers** can be updated from GitHub (`fatalcoder524/KernelFlasher`, branch `allow-errors`) at runtime into `filesDir/updated_helpers` with validation and SHA-256 recording; bundled helpers remain as fallback and can be restored.
   - **APK update**: enter a GitHub `owner/repo` whose latest release has a `.apk` asset (e.g. `jeanrivera/Ripp-N-Flash`), or a direct HTTPS APK URL. The app downloads it and opens Android's package installer. (Non-root otaripper native code cannot be executed from writable app storage on Android 10+, so otaripper updates ship in a new APK.)
-- About & Credits section.
+- About & Credits section, including Special Thanks (P.A.N.Z. and Jonas Salo) at the top and full root solution source/creator credits.
+- **13 languages:** English, Русский, Español, Português (Brasil), Français, Deutsch, 简体中文, 繁體中文, 日本語, 한국어, हिन्दी, العربية, Bahasa Indonesia. Long labels wrap across lines to avoid truncation.
 
 ## Important: root on KernelSU Next
 On KernelSU Next builds where `SU compatibility` is enabled, `su` may only be visible to apps explicitly allowed in the manager:
@@ -50,7 +69,7 @@ On KernelSU Next builds where `SU compatibility` is enabled, `su` may only be vi
 2. Ensure **Settings -> SU compatibility** is enabled.
 3. Return to the app and tap **Grant / Recheck Root Access** (or restart the app).
 
-On Magisk/APatch, approve the root prompt. Without root, the Extractor and ARB Scan tabs work normally and the Kernel Flasher stays locked.
+On Magisk/APatch, approve the root prompt. Without root, the Extractor and ARB Scan tabs work normally and the Kernel Flasher and Root Patch tabs stay locked.
 
 ## Build
 
@@ -75,6 +94,8 @@ Release signing uses a local keystore at `keystore/ripp-n-flash.jks` (alias `rip
 - **UI:** Kotlin + Jetpack Compose (Material 3), themes, fonts, SAF folder picker, `MANAGE_EXTERNAL_STORAGE` for real filesystem paths, foreground service, FileProvider for APK updates.
 - **Core extractor/ARB:** upstream otaripper 3.7.0 compiled for `aarch64-linux-android` as `libotaripper.so` in `jniLibs`, executed from the app's native library directory (root-free and not blocked by Android 10+ W^X).
 - **Flasher:** Kotlin orchestration of root commands via `su` using bundled helper binaries/scripts from the KernelFlasher fork; root detection and operation gating in `RootShell` / `AppViewModel` / `FlasherManager`.
+- **Root Patch:** `RootPatcher.kt` handles live GitHub release/CI artifact resolution, manager APK downloads, image probing/KMI detection, and patching via downloaded `ksud`, Magisk `boot_patch.sh`, or APatch `boot_patch.sh`; `AppViewModel` exposes root-gated state and actions.
+- **Notifications:** `JobForegroundService` provides a throttled live-progress foreground notification and a separate dismissible extraction-success notification (`AUTO_CANCEL`, remains until user dismissal).
 
 ## Credits & Licenses
 

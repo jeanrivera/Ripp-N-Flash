@@ -2,8 +2,10 @@
 
 package com.otaripper.android
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
+import android.content.pm.PackageManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -95,10 +97,13 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 
 class MainActivity : ComponentActivity() {
@@ -320,6 +325,14 @@ private fun AppRoot(vm: AppViewModel) {
     val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(0) }
     var showThemeDialog by rememberSaveable { mutableStateOf(false) }
+    val notifPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            try { notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) } catch (_: Throwable) {}
+        }
+    }
 
     if (showThemeDialog) {
         AlertDialog(
@@ -390,7 +403,16 @@ private fun AppRoot(vm: AppViewModel) {
                 ),
                 title = {
                     Column {
-                        Text(stringResource(R.string.app_name), fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(stringResource(R.string.app_name), fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                "v${BuildConfig.VERSION_NAME}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                         Text(
                             if (vm.workingFolder.isBlank()) stringResource(R.string.no_working_folder_top)
                             else vm.workingFolder,
@@ -419,28 +441,35 @@ private fun AppRoot(vm: AppViewModel) {
                     onClick = { tab = 0 },
                     colors = navColors,
                     icon = { NavIcon("📦", tab == 0) },
-                    label = { Text(stringResource(R.string.tab_extractor), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, fontSize = 10.sp) }
+                    label = { Text(stringResource(R.string.tab_extractor), maxLines = 2, softWrap = true, overflow = TextOverflow.Ellipsis, fontSize = 9.sp, lineHeight = 10.sp, textAlign = TextAlign.Center) }
                 )
                 NavigationBarItem(
                     selected = tab == 1,
                     onClick = { tab = 1 },
                     colors = navColors,
                     icon = { NavIcon("🧪", tab == 1) },
-                    label = { Text(stringResource(R.string.tab_arb), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, fontSize = 10.sp) }
+                    label = { Text(stringResource(R.string.tab_arb), maxLines = 2, softWrap = true, overflow = TextOverflow.Ellipsis, fontSize = 9.sp, lineHeight = 10.sp, textAlign = TextAlign.Center) }
                 )
                 NavigationBarItem(
                     selected = tab == 2,
                     onClick = { tab = 2 },
                     colors = navColors,
                     icon = { NavIcon(if (vm.rootStatus == RootStatus.GRANTED) "🔓" else "🔒", tab == 2) },
-                    label = { Text(stringResource(R.string.tab_flasher), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, fontSize = 10.sp) }
+                    label = { Text(stringResource(R.string.tab_flasher), maxLines = 2, softWrap = true, overflow = TextOverflow.Ellipsis, fontSize = 9.sp, lineHeight = 10.sp, textAlign = TextAlign.Center) }
                 )
                 NavigationBarItem(
                     selected = tab == 3,
                     onClick = { tab = 3 },
                     colors = navColors,
-                    icon = { NavIcon("ℹ️", tab == 3) },
-                    label = { Text(stringResource(R.string.tab_about), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, fontSize = 10.sp) }
+                    icon = { NavIcon(if (vm.rootStatus == RootStatus.GRANTED) "🧩" else "🔒", tab == 3) },
+                    label = { Text(stringResource(R.string.tab_root_patch), maxLines = 2, softWrap = true, overflow = TextOverflow.Ellipsis, fontSize = 9.sp, lineHeight = 10.sp, textAlign = TextAlign.Center) }
+                )
+                NavigationBarItem(
+                    selected = tab == 4,
+                    onClick = { tab = 4 },
+                    colors = navColors,
+                    icon = { NavIcon("ℹ️", tab == 4) },
+                    label = { Text(stringResource(R.string.tab_about), maxLines = 2, softWrap = true, overflow = TextOverflow.Ellipsis, fontSize = 9.sp, lineHeight = 10.sp, textAlign = TextAlign.Center) }
                 )
             }
         }
@@ -450,6 +479,7 @@ private fun AppRoot(vm: AppViewModel) {
                 0 -> ExtractorScreen(vm)
                 1 -> ArbScreen(vm)
                 2 -> FlasherScreen(vm)
+                3 -> RootPatchScreen(vm)
                 else -> UpdatesScreen(vm)
             }
         }
@@ -1001,15 +1031,24 @@ private fun UpdatesScreen(vm: AppViewModel) {
                 }
             }
             HorizontalDivider()
+            Text(stringResource(R.string.special_thanks), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.credit_panz), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.credit_jonas), style = MaterialTheme.typography.bodySmall)
+            HorizontalDivider()
             Text(stringResource(R.string.credits), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
             Text(stringResource(R.string.credit_otaripper), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.credit_kernelflasher), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.credit_anykernel), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.credit_components), style = MaterialTheme.typography.bodySmall)
             HorizontalDivider()
-            Text(stringResource(R.string.special_thanks), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(R.string.credit_panz), style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(R.string.credit_jonas), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.credit_root_solutions_title), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.credit_root_live_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(stringResource(R.string.credit_root_solutions), style = MaterialTheme.typography.bodySmall)
+            HorizontalDivider()
             Text(
                 stringResource(R.string.built_with),
                 style = MaterialTheme.typography.bodySmall,
@@ -1118,6 +1157,523 @@ private fun UpdatesScreen(vm: AppViewModel) {
 
 private data class PendingAk3(val uri: Uri, val useMkbootfs: Boolean)
 private data class PendingImage(val partition: String, val uri: Uri)
+
+@Composable
+private fun RootPatchScreen(vm: AppViewModel) {
+    val context = LocalContext.current
+    val rootGranted = vm.rootStatus == RootStatus.GRANTED
+    val controlsEnabled = rootGranted && !vm.flasherRunning && !vm.flasherRefreshing
+    val defaultLower = stringResource(R.string.default_lower)
+    val slotDisplay = if (vm.selectedSlotSuffix.isEmpty()) defaultLower else vm.selectedSlotSuffix
+    val autoBackupOnOff = stringResource(if (vm.autoBackupBeforeFlash) R.string.on else R.string.off)
+    val flasherWorkingMsg = stringResource(R.string.flasher_working_msg)
+    val slot = vm.currentSlot()
+    val details = vm.deviceDetails
+    val rootSolution = vm.rootSolution
+    val rootChannel = vm.rootChannel
+    var confirmRootMode by remember { mutableStateOf<String?>(null) }
+    val rootImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.pickRootImageUri(uri)
+    }
+
+    val availableBootParts = slot?.availablePartitions?.map { it.name }
+        ?.filter { it == "boot" || it == "init_boot" } ?: emptyList()
+    val allowedRootParts = availableBootParts.filter { p ->
+        when (rootSolution.kind) {
+            RootPatchKind.APATCH -> p == "boot"
+            else -> p == "boot" || (p == "init_boot" && rootSolution.supportsInitBoot)
+        }
+    }
+    val defaultRootPart = when {
+        rootSolution.kind == RootPatchKind.APATCH -> "boot"
+        "init_boot" in allowedRootParts -> "init_boot"
+        "boot" in allowedRootParts -> "boot"
+        else -> "boot"
+    }
+    val selectedDevicePart = vm.rootTargetPartition.takeIf { it in allowedRootParts } ?: defaultRootPart
+    val sourceIsFile = vm.rootImageSource == "file"
+    val sourcePart = if (sourceIsFile) vm.rootSourcePartition.ifBlank { "boot" } else selectedDevicePart
+    val sourceKmi = if (sourceIsFile) vm.rootKmiManual.ifBlank { vm.rootFileKmi } else vm.rootKmi
+    val fileReady = !sourceIsFile || (vm.rootSourceImagePath != null && vm.rootSourcePartition in listOf("boot", "init_boot") && !vm.rootFileProbing)
+    val fileKmiMissing = sourceIsFile && rootSolution.kind == RootPatchKind.KSU && sourceKmi.isBlank()
+    val apatchFileBad = sourceIsFile && rootSolution.kind == RootPatchKind.APATCH && sourcePart != "boot"
+    val canStartPatch = controlsEnabled && if (sourceIsFile) fileReady && !fileKmiMissing && !apatchFileBad && details != null else allowedRootParts.isNotEmpty()
+
+    confirmRootMode?.let { mode ->
+        val willFlash = mode == "flash"
+        AlertDialog(
+            onDismissRequest = { confirmRootMode = null },
+            title = {
+                Text(stringResource(if (willFlash) R.string.confirm_root_patch_title else R.string.confirm_root_patch_only_title))
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        stringResource(
+                            if (willFlash) R.string.confirm_root_patch_text else R.string.confirm_root_patch_only_text,
+                            rootSolution.displayName,
+                            RootPatcher.channelLabel(context, rootSolution, rootChannel),
+                            sourcePart,
+                            slotDisplay
+                        )
+                    )
+                    if (sourceIsFile && vm.rootSourceImageName.isNotBlank()) {
+                        Text(stringResource(R.string.root_selected_image, vm.rootSourceImageName), style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (rootSolution.kind == RootPatchKind.KSU && sourceKmi.isNotBlank()) {
+                        Text(stringResource(R.string.root_patch_kmi, sourceKmi), style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (willFlash) {
+                        Text(stringResource(R.string.auto_backup_state, autoBackupOnOff), style = MaterialTheme.typography.bodySmall)
+                        if (details?.isAb == true && vm.selectedSlotSuffix == details.slotSuffix) {
+                            Text(stringResource(R.string.warn_active_slot), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                        }
+                    } else {
+                        Text(stringResource(R.string.root_patch_save_folder_note, rootSolution.folderName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+                    }
+                    if (rootChannel == RootChannel.DEV_CI) {
+                        Text(stringResource(R.string.github_token_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmRootMode = null
+                    vm.patchBootWithRoot(sourcePart, willFlash)
+                }) {
+                    Text(stringResource(if (willFlash) R.string.root_patch_button else R.string.root_patch_only_button))
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmRootMode = null }) { Text(stringResource(R.string.cancel)) } }
+        )
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item { RootPatchBanner(vm) }
+
+        item { WorkingFolderCard(vm) }
+
+        val gatedAlpha = if (rootGranted) 1f else 0.38f
+
+        item {
+            SectionCard(stringResource(R.string.slot_target_title), alpha = gatedAlpha) {
+                if (details != null) {
+                    InfoRow(stringResource(R.string.model), details.model)
+                    InfoRow(stringResource(R.string.slot_suffix), details.slotSuffix.ifEmpty { stringResource(R.string.non_ab) })
+                    val slotA = stringResource(R.string.slot_a)
+                    val slotB = stringResource(R.string.slot_b)
+                    val defaultSlot = stringResource(R.string.default_slot)
+                    val activeSuffix = stringResource(R.string.active_suffix)
+                    val slots = if (details.isAb) listOf("_a" to slotA, "_b" to slotB) else listOf("" to defaultSlot)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        for ((suffix, label) in slots) {
+                            val selected = vm.selectedSlotSuffix == suffix
+                            val isActive = details.slotSuffix == suffix
+                            val pad = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                            if (selected) {
+                                Button(
+                                    onClick = { vm.selectSlot(suffix) },
+                                    enabled = rootGranted && !vm.flasherRunning,
+                                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                                    contentPadding = pad
+                                ) {
+                                    Text(
+                                        label + if (isActive) activeSuffix else "",
+                                        fontSize = 12.sp,
+                                        lineHeight = 14.sp,
+                                        maxLines = 2,
+                                        softWrap = true,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            } else {
+                                OutlinedButton(
+                                    onClick = { vm.selectSlot(suffix) },
+                                    enabled = rootGranted && !vm.flasherRunning,
+                                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                                    contentPadding = pad
+                                ) {
+                                    Text(
+                                        label + if (isActive) activeSuffix else "",
+                                        fontSize = 12.sp,
+                                        lineHeight = 14.sp,
+                                        maxLines = 2,
+                                        softWrap = true,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (details.isAb && vm.selectedSlotSuffix == details.slotSuffix) {
+                        Text(stringResource(R.string.target_active_warn), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    } else if (details.isAb) {
+                        Text(stringResource(R.string.target_inactive_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+                    }
+                } else {
+                    Text(
+                        if (!rootGranted) stringResource(R.string.root_required_details) else stringResource(R.string.no_device_data),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                OutlinedButton(
+                    onClick = { vm.refreshFlasher() },
+                    enabled = controlsEnabled,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(R.string.refresh_device_info)) }
+            }
+        }
+
+        item {
+            SectionCard(stringResource(R.string.root_patch_title), alpha = gatedAlpha) {
+                Text(stringResource(R.string.root_patch_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (!sourceIsFile && vm.rootKmi.isNotBlank()) {
+                    Text(stringResource(R.string.root_patch_kmi, vm.rootKmi), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+                }
+                if (vm.rootOnlineInfo.isNotBlank() || vm.rootOnlineChecking) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (vm.rootOnlineChecking) {
+                            CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                        }
+                        Text(
+                            vm.rootOnlineInfo,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            onClick = { vm.refreshRootOnlineInfo() },
+                            enabled = controlsEnabled && !vm.rootOnlineChecking,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                        ) { Text(stringResource(R.string.refresh), fontSize = 12.sp) }
+                    }
+                }
+                Text(stringResource(R.string.root_source_label), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    val sourceOptions = listOf("device" to R.string.root_source_device, "file" to R.string.root_source_file)
+                    for ((src, labelRes) in sourceOptions) {
+                        val isSelected = vm.rootImageSource == src
+                        val pad = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                        if (isSelected) {
+                            Button(
+                                onClick = { vm.selectRootImageSource(src) },
+                                enabled = controlsEnabled,
+                                modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+                                contentPadding = pad
+                            ) {
+                                Text(
+                                    stringResource(labelRes),
+                                    fontSize = 12.sp,
+                                    lineHeight = 14.sp,
+                                    maxLines = 2,
+                                    softWrap = true,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        } else {
+                            OutlinedButton(
+                                onClick = { vm.selectRootImageSource(src) },
+                                enabled = controlsEnabled,
+                                modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+                                contentPadding = pad
+                            ) {
+                                Text(
+                                    stringResource(labelRes),
+                                    fontSize = 12.sp,
+                                    lineHeight = 14.sp,
+                                    maxLines = 2,
+                                    softWrap = true,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+                }
+                if (sourceIsFile) {
+                    Button(
+                        onClick = { rootImageLauncher.launch(arrayOf("*/*")) },
+                        enabled = controlsEnabled,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(stringResource(if (vm.rootSourceImagePath == null) R.string.root_pick_image else R.string.root_change_image)) }
+                    if (vm.rootFileProbing) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                            Text(stringResource(R.string.root_image_probing), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    if (vm.rootSourceImageName.isNotBlank() && !vm.rootFileProbing) {
+                        Text(stringResource(R.string.root_selected_image, vm.rootSourceImageName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+                        Text(stringResource(R.string.root_detected_partition, vm.rootSourcePartition), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+                        if (rootSolution.kind == RootPatchKind.KSU) {
+                            Text(stringResource(R.string.root_kmi_label), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                            Box {
+                                var kmiMenu by remember { mutableStateOf(false) }
+                                OutlinedButton(
+                                    onClick = { kmiMenu = true },
+                                    enabled = controlsEnabled,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    val kmiLabel = when {
+                                        vm.rootKmiManual.isNotBlank() -> vm.rootKmiManual
+                                        vm.rootFileKmi.isNotBlank() -> stringResource(R.string.root_kmi_auto, vm.rootFileKmi)
+                                        else -> stringResource(R.string.root_kmi_auto_unknown)
+                                    }
+                                    Text(kmiLabel, modifier = Modifier.weight(1f), maxLines = 2, softWrap = true, lineHeight = 18.sp, overflow = TextOverflow.Ellipsis)
+                                    Text("▾")
+                                }
+                                DropdownMenu(expanded = kmiMenu, onDismissRequest = { kmiMenu = false }) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                if (vm.rootFileKmi.isNotBlank()) stringResource(R.string.root_kmi_auto, vm.rootFileKmi)
+                                                else stringResource(R.string.root_kmi_auto_unknown)
+                                            )
+                                        },
+                                        onClick = { vm.selectRootKmi(""); kmiMenu = false },
+                                        enabled = controlsEnabled && vm.rootFileKmi.isNotBlank()
+                                    )
+                                    for (k in RootPatcher.knownKmis) {
+                                        DropdownMenuItem(
+                                            text = { Text(k) },
+                                            onClick = { vm.selectRootKmi(k); kmiMenu = false },
+                                            enabled = controlsEnabled
+                                        )
+                                    }
+                                }
+                            }
+                            if (vm.rootFileKmi.isNotBlank() && vm.rootKmiManual.isBlank()) {
+                                Text(stringResource(R.string.root_detected_kmi, vm.rootFileKmi), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+                            } else if (sourceKmi.isBlank()) {
+                                Text(stringResource(R.string.root_kmi_select_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                        if (apatchFileBad) {
+                            Text(stringResource(R.string.root_patch_requires_boot), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        }
+                        Text(stringResource(R.string.root_source_file_warning), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Text(stringResource(R.string.root_solution_label), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                Box {
+                    var solutionMenu by remember { mutableStateOf(false) }
+                    OutlinedButton(
+                        onClick = { solutionMenu = true },
+                        enabled = controlsEnabled,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(rootSolution.displayName, modifier = Modifier.weight(1f), maxLines = 2, softWrap = true, lineHeight = 18.sp, overflow = TextOverflow.Ellipsis)
+                        Text("▾")
+                    }
+                    DropdownMenu(expanded = solutionMenu, onDismissRequest = { solutionMenu = false }) {
+                        for (sol in RootSolutionCatalog.all) {
+                            DropdownMenuItem(
+                                text = { Text(sol.displayName) },
+                                onClick = { vm.selectRootSolution(sol.id); solutionMenu = false },
+                                enabled = controlsEnabled
+                            )
+                        }
+                    }
+                }
+                Text(stringResource(R.string.root_channel_label), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                Box {
+                    var channelMenu by remember { mutableStateOf(false) }
+                    OutlinedButton(
+                        onClick = { channelMenu = true },
+                        enabled = controlsEnabled,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            RootPatcher.channelLabel(context, rootSolution, rootChannel),
+                            modifier = Modifier.weight(1f),
+                            maxLines = 2,
+                            softWrap = true,
+                            lineHeight = 18.sp,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text("▾")
+                    }
+                    DropdownMenu(expanded = channelMenu, onDismissRequest = { channelMenu = false }) {
+                        for (ch in rootSolution.channels) {
+                            DropdownMenuItem(
+                                text = { Text(RootPatcher.channelLabel(context, rootSolution, ch)) },
+                                onClick = { vm.selectRootChannel(ch); channelMenu = false },
+                                enabled = controlsEnabled
+                            )
+                        }
+                    }
+                }
+                if (!sourceIsFile) {
+                    Text(stringResource(R.string.root_partition_label), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    if (allowedRootParts.isEmpty()) {
+                        Text(stringResource(R.string.msg_root_partition_unavailable), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            for (p in allowedRootParts) {
+                                val isSelected = p == selectedDevicePart
+                                val pad = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                                if (isSelected) {
+                                    Button(
+                                        onClick = { vm.selectRootPartition(p) },
+                                        enabled = controlsEnabled,
+                                        modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                                        contentPadding = pad
+                                    ) {
+                                        Text(
+                                            p,
+                                            fontSize = 12.sp,
+                                            lineHeight = 14.sp,
+                                            maxLines = 2,
+                                            softWrap = true,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                } else {
+                                    OutlinedButton(
+                                        onClick = { vm.selectRootPartition(p) },
+                                        enabled = controlsEnabled,
+                                        modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                                        contentPadding = pad
+                                    ) {
+                                        Text(
+                                            p,
+                                            fontSize = 12.sp,
+                                            lineHeight = 14.sp,
+                                            maxLines = 2,
+                                            softWrap = true,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (rootSolution.kind == RootPatchKind.APATCH) {
+                    Text(stringResource(R.string.root_patch_requires_boot), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+                    OutlinedTextField(
+                        value = vm.apatchSuperkey,
+                        onValueChange = vm::updateApatchSuperkey,
+                        label = { Text(stringResource(R.string.apatch_superkey_label)) },
+                        singleLine = true,
+                        enabled = controlsEnabled,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(stringResource(R.string.apatch_superkey_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (rootChannel == RootChannel.DEV_CI) {
+                    OutlinedTextField(
+                        value = vm.githubToken,
+                        onValueChange = vm::updateGithubToken,
+                        label = { Text(stringResource(R.string.github_token_label)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        enabled = controlsEnabled,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(stringResource(R.string.github_token_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Button(
+                    onClick = { confirmRootMode = "flash" },
+                    enabled = canStartPatch,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(R.string.root_patch_button)) }
+                OutlinedButton(
+                    onClick = { confirmRootMode = "only" },
+                    enabled = canStartPatch && vm.workingFolder.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(R.string.root_patch_only_button)) }
+                Text(
+                    stringResource(R.string.root_patch_save_folder_note, rootSolution.folderName),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                HorizontalDivider()
+                OutlinedButton(
+                    onClick = { vm.downloadAndInstallManagerApk() },
+                    enabled = controlsEnabled,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(R.string.root_manager_install_button)) }
+                Text(
+                    stringResource(R.string.root_manager_install_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        item {
+            SectionCard(stringResource(R.string.root_patch_log), alpha = gatedAlpha) {
+                vm.flasherResult?.let { res ->
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(res, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.SemiBold)
+                            TextButton(onClick = { vm.clearFlasherResult() }) { Text(stringResource(R.string.dismiss)) }
+                        }
+                    }
+                }
+                if (vm.flasherRunning) {
+                    OutlinedButton(
+                        onClick = { vm.showMessage(flasherWorkingMsg) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(stringResource(R.string.working_root)) }
+                }
+                LogPanel(
+                    lines = vm.flasherLog,
+                    running = vm.flasherRefreshing || vm.flasherRunning,
+                    onClear = { vm.clearFlasherLog() }
+                )
+            }
+        }
+        item { Spacer(Modifier.height(8.dp)) }
+    }
+}
+
+@Composable
+private fun RootPatchBanner(vm: AppViewModel) {
+    val status = vm.rootStatus
+    val container = when (status) {
+        RootStatus.GRANTED -> MaterialTheme.colorScheme.primaryContainer
+        RootStatus.DENIED -> MaterialTheme.colorScheme.surfaceVariant
+        RootStatus.CHECKING -> MaterialTheme.colorScheme.surfaceVariant
+    }
+    Card(
+        colors = CardDefaults.cardColors(containerColor = container),
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            when (status) {
+                RootStatus.GRANTED -> {
+                    Text(stringResource(R.string.root_granted_title), fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.root_patch_granted_desc), style = MaterialTheme.typography.bodySmall)
+                }
+                RootStatus.CHECKING -> {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Text(stringResource(R.string.root_checking), fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                RootStatus.DENIED -> {
+                    Text(stringResource(R.string.root_locked_title), fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.root_patch_locked_desc), style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        stringResource(R.string.root_denied_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(onClick = { vm.refreshRoot() }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.grant_recheck_root))
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun FlasherScreen(vm: AppViewModel) {
@@ -1332,7 +1888,7 @@ private fun FlasherScreen(vm: AppViewModel) {
                         for ((suffix, label) in slots) {
                             val selected = vm.selectedSlotSuffix == suffix
                             val isActive = details.slotSuffix == suffix
-                            val base = if (selected) Modifier.weight(1f) else Modifier.weight(1f)
+                            val base = Modifier.weight(1f).heightIn(min = 52.dp)
                             if (selected) {
                                 Button(
                                     onClick = { vm.selectSlot(suffix) },
@@ -1340,7 +1896,14 @@ private fun FlasherScreen(vm: AppViewModel) {
                                     modifier = base,
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                                 ) {
-                                    Text(label + if (isActive) activeSuffix else "", fontSize = 13.sp, maxLines = 1)
+                                    Text(
+                                        label + if (isActive) activeSuffix else "",
+                                        fontSize = 12.sp,
+                                        lineHeight = 14.sp,
+                                        maxLines = 2,
+                                        softWrap = true,
+                                        textAlign = TextAlign.Center
+                                    )
                                 }
                             } else {
                                 OutlinedButton(
@@ -1349,7 +1912,14 @@ private fun FlasherScreen(vm: AppViewModel) {
                                     modifier = base,
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                                 ) {
-                                    Text(label + if (isActive) activeSuffix else "", fontSize = 13.sp, maxLines = 1)
+                                    Text(
+                                        label + if (isActive) activeSuffix else "",
+                                        fontSize = 12.sp,
+                                        lineHeight = 14.sp,
+                                        maxLines = 2,
+                                        softWrap = true,
+                                        textAlign = TextAlign.Center
+                                    )
                                 }
                             }
                         }

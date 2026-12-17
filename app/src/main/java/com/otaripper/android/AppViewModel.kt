@@ -14,10 +14,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 
 data class PartitionItem(val name: String, val size: String, val type: String, val bytes: Long)
 
@@ -61,6 +64,14 @@ private fun rebootDestRes(dest: String): Int = when (dest) {
     "download" -> R.string.reboot_download
     "edl" -> R.string.reboot_edl
     else -> R.string.reboot_system
+}
+
+private fun dirSizeBytes(dir: File): Long {
+    return try {
+        dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+    } catch (_: Throwable) {
+        0L
+    }
 }
 
 class AppViewModel(private val app: Application) : AndroidViewModel(app) {
@@ -394,11 +405,51 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         if (printHash) args.add("--print-hash")
         if (sanityCheck) args.add("--sanity")
         if (showStats) args.add("--stats")
+        val existingExtractDirs = wd.listFiles { f -> f.isDirectory && f.name.startsWith("extracted_") }
+            ?.map { it.name }?.toSet() ?: emptySet()
+        val expectedBytes = when {
+            manual.isNotEmpty() -> manual.split(',').sumOf { name ->
+                listedPartitions.firstOrNull { it.name == name.trim() }?.bytes ?: 0L
+            }
+            listedPartitions.isNotEmpty() -> listedPartitions
+                .filter { it.name in selectedListedPartitions }.sumOf { it.bytes }
+            else -> 0L
+        }
         otaripperRunning = true
         extractProcess = null
         appendLog(_otaripperLog, "── Starting extraction")
         appendLog(_otaripperLog, "> otaripper ${args.joinToString(" ")}")
         beginJob("Extracting partitions")
+        val progressRunning = AtomicBoolean(true)
+        val progressThread = Thread {
+            var lastText = ""
+            while (progressRunning.get()) {
+                try {
+                    val dirs = wd.listFiles { f -> f.isDirectory && f.name.startsWith("extracted_") }
+                        ?.toList().orEmpty()
+                    val target = dirs.filter { it.name !in existingExtractDirs }.maxByOrNull { it.lastModified() }
+                        ?: dirs.maxByOrNull { it.lastModified() }
+                    val done = if (target != null) dirSizeBytes(target) else 0L
+                    val pct = if (expectedBytes > 0L) {
+                        ((done * 100L) / expectedBytes).coerceIn(0L, 99L).toInt()
+                    } else null
+                    val text = if (expectedBytes > 0L) {
+                        s(R.string.notification_extracting_progress, formatBytes(done), formatBytes(expectedBytes), pct ?: 0)
+                    } else {
+                        s(R.string.notification_extracting_size, formatBytes(done))
+                    }
+                    if (text != lastText) {
+                        lastText = text
+                        JobForegroundService.update(app, s(R.string.notification_extracting), text, pct)
+                    }
+                    Thread.sleep(400)
+                } catch (_: InterruptedException) {
+                    break
+                } catch (_: Throwable) {
+                    try { Thread.sleep(500) } catch (_: InterruptedException) { break }
+                }
+            }
+        }.also { it.start() }
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val code = OtaripperRunner.run(
@@ -412,12 +463,24 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 onMain {
                     otaripperRunning = false
                     refreshFreeSpace()
-                    if (code == 0) uiMessage = s(R.string.msg_extraction_ok) else uiMessage = s(R.string.msg_extraction_failed, code)
+                    if (code == 0) {
+                        uiMessage = s(R.string.msg_extraction_ok)
+                        JobForegroundService.notifyExtractionSuccess(
+                            app,
+                            s(R.string.notification_extraction_success_title),
+                            s(R.string.notification_extraction_success_text)
+                        )
+                    } else {
+                        uiMessage = s(R.string.msg_extraction_failed, code)
+                    }
                 }
             } catch (e: Throwable) {
                 appendLog(_otaripperLog, "ERROR: ${e.message}")
                 onMain { otaripperRunning = false; uiMessage = s(R.string.msg_extraction_error, e.message ?: "") }
             } finally {
+                progressRunning.set(false)
+                progressThread.interrupt()
+                try { progressThread.join(1000) } catch (_: InterruptedException) {}
                 extractProcess = null
                 endJob()
             }
@@ -693,6 +756,139 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     var lastAk3Name by mutableStateOf<String?>(null)
         private set
 
+    // ---------- Root solution patching state ----------
+    var rootSolutionId by mutableStateOf(
+        prefs.getString("root_solution_id", RootSolutionCatalog.all.first().id) ?: RootSolutionCatalog.all.first().id
+    )
+        private set
+    var rootChannelId by mutableStateOf(prefs.getString("root_channel_id", "release") ?: "release")
+        private set
+    var rootTargetPartition by mutableStateOf(prefs.getString("root_target_partition", "init_boot") ?: "init_boot")
+        private set
+    var rootKmi by mutableStateOf("")
+        private set
+    var rootImageSource by mutableStateOf("device")
+        private set
+    var rootSourceImagePath by mutableStateOf<String?>(null)
+        private set
+    var rootSourceImageName by mutableStateOf("")
+        private set
+    var rootSourcePartition by mutableStateOf("")
+        private set
+    var rootFileKmi by mutableStateOf("")
+        private set
+    var rootKmiManual by mutableStateOf("")
+        private set
+    var rootFileProbing by mutableStateOf(false)
+        private set
+    var apatchSuperkey by mutableStateOf("")
+        private set
+    var githubToken by mutableStateOf(prefs.getString("github_token", "").orEmpty())
+        private set
+
+    var rootOnlineInfo by mutableStateOf("")
+        private set
+    var rootOnlineChecking by mutableStateOf(false)
+        private set
+    private var rootOnlineJob: Job? = null
+
+    val rootSolution: RootSolution get() = RootSolutionCatalog.byId(rootSolutionId)
+    val rootChannel: RootChannel
+        get() {
+            val sol = rootSolution
+            return sol.channels.firstOrNull { it.id == rootChannelId } ?: sol.channels.first()
+        }
+
+    fun refreshRootOnlineInfo() {
+        val solution = rootSolution
+        val channel = rootChannel
+        val token = githubToken
+        val kmi = rootKmi
+        rootOnlineJob?.cancel()
+        if (channel == RootChannel.DEV_CI && token.isBlank()) {
+            rootOnlineChecking = false
+            rootOnlineInfo = s(R.string.root_online_ci_token)
+            return
+        }
+        rootOnlineChecking = true
+        rootOnlineInfo = s(R.string.root_online_checking)
+        rootOnlineJob = viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val summary = RootPatcher.fetchChannelSummary(solution, channel, token, kmi)
+                onMain {
+                    if (rootSolution.id == solution.id && rootChannel == channel) {
+                        rootOnlineInfo = s(R.string.root_online_ready, summary)
+                        rootOnlineChecking = false
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                onMain {
+                    if (rootSolution.id == solution.id && rootChannel == channel) {
+                        rootOnlineInfo = s(R.string.root_online_failed, e.message ?: "")
+                        rootOnlineChecking = false
+                    }
+                }
+            }
+        }
+    }
+
+    fun selectRootSolution(id: String) {
+        val sol = RootSolutionCatalog.byId(id)
+        rootSolutionId = sol.id
+        if (sol.channels.none { it.id == rootChannelId }) {
+            rootChannelId = sol.channels.first().id
+            prefs.edit().putString("root_channel_id", rootChannelId).apply()
+        }
+        prefs.edit().putString("root_solution_id", sol.id).apply()
+        refreshRootOnlineInfo()
+    }
+
+    fun selectRootChannel(channel: RootChannel) {
+        rootChannelId = channel.id
+        prefs.edit().putString("root_channel_id", channel.id).apply()
+        refreshRootOnlineInfo()
+    }
+
+    fun selectRootPartition(partition: String) {
+        rootTargetPartition = partition
+        prefs.edit().putString("root_target_partition", partition).apply()
+    }
+
+    fun selectRootImageSource(source: String) {
+        rootImageSource = if (source == "file") "file" else "device"
+    }
+
+    fun selectRootKmi(kmi: String) {
+        rootKmiManual = kmi
+    }
+
+    fun pickRootImageUri(uri: Uri) {
+        rootFileProbing = true
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val file = FileUtil.resolveUriToFile(app, uri, File(app.cacheDir, "root_input"))
+                val probe = RootPatcher.probeBootImage(app, file)
+                appendLog(_flasherLog, "Selected image ${file.name}: ${probe.partition}" +
+                    (if (probe.detectedKmi.isNotBlank()) ", KMI ${probe.detectedKmi}" else ", KMI not detected"))
+                onMain {
+                    rootSourceImagePath = file.absolutePath
+                    rootSourceImageName = file.name
+                    rootSourcePartition = probe.partition
+                    rootFileKmi = probe.detectedKmi
+                    rootKmiManual = ""
+                    rootFileProbing = false
+                }
+            } catch (e: Throwable) {
+                onMain {
+                    rootFileProbing = false
+                    uiMessage = s(R.string.msg_root_invalid_image, e.message ?: "")
+                }
+            }
+        }
+    }
+
     fun setAutoBackup(v: Boolean) { autoBackupBeforeFlash = v }
     fun selectSlot(suffix: String) { selectedSlotSuffix = suffix }
     fun clearFlasherLog() { _flasherLog.clear() }
@@ -702,6 +898,130 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         "_a" -> slotA
         "_b" -> slotB
         else -> slotA
+    }
+
+    fun updateApatchSuperkey(v: String) { apatchSuperkey = v }
+
+    fun updateGithubToken(v: String) {
+        githubToken = v
+        prefs.edit().putString("github_token", v).apply()
+    }
+
+    fun patchBootWithRoot(partition: String, flash: Boolean = true) {
+        if (!requireRoot()) return
+        if (flasherRunning) { uiMessage = s(R.string.msg_another_flasher_job); return }
+        if (!flash && workingFolder.isBlank()) {
+            uiMessage = s(R.string.msg_select_folder_first)
+            return
+        }
+        val solution = rootSolution
+        val channel = rootChannel
+        if (channel == RootChannel.DEV_CI && githubToken.isBlank()) {
+            uiMessage = s(R.string.msg_root_token_required)
+            return
+        }
+        if (solution.kind == RootPatchKind.APATCH && apatchSuperkey.isBlank()) {
+            uiMessage = s(R.string.msg_root_superkey_required)
+            return
+        }
+        val sourceImage = if (rootImageSource == "file") rootSourceImagePath?.let { File(it) } else null
+        if (rootImageSource == "file" && sourceImage == null) {
+            uiMessage = s(R.string.msg_root_image_missing)
+            return
+        }
+        if (sourceImage != null && !sourceImage.exists()) {
+            uiMessage = s(R.string.msg_root_image_missing)
+            return
+        }
+        val effectivePartition = if (sourceImage != null) rootSourcePartition.ifBlank { "boot" } else partition
+        if (effectivePartition != "boot" && effectivePartition != "init_boot") {
+            uiMessage = s(R.string.msg_root_invalid_image, "unsupported partition")
+            return
+        }
+        if (solution.kind == RootPatchKind.APATCH && effectivePartition != "boot") {
+            uiMessage = s(R.string.root_patch_requires_boot)
+            return
+        }
+        val slot = currentSlot() ?: run { uiMessage = s(R.string.msg_device_info_not_ready_simple); return }
+        if (sourceImage == null || flash) {
+            if (slot.availablePartitions.none { it.name == effectivePartition }) {
+                uiMessage = s(R.string.msg_root_partition_unavailable)
+                return
+            }
+        }
+        val fileKmi = rootKmiManual.ifBlank { rootFileKmi }
+        if (solution.kind == RootPatchKind.KSU && sourceImage != null && fileKmi.isBlank()) {
+            uiMessage = s(R.string.msg_root_kmi_required)
+            return
+        }
+        val details = deviceDetails
+        val knownDeviceKmi = rootKmi
+        val token = githubToken
+        val superkey = apatchSuperkey
+        val sourceName = if (sourceImage != null) " (${sourceImage.name})" else ""
+        val jobTitle = if (flash) "Patching $effectivePartition$sourceName with ${solution.displayName}"
+            else "Patching $effectivePartition$sourceName with ${solution.displayName} (patch only)"
+        flasherRunning = true
+        flasherResult = null
+        appendLog(_flasherLog, "── $jobTitle")
+        beginJob(jobTitle)
+        JobForegroundService.update(app, s(R.string.root_patch_title), s(R.string.notification_patching, effectivePartition), null)
+        viewModelScope.launch(Dispatchers.IO) {
+            var result: String? = null
+            try {
+                val kmi = if (solution.kind == RootPatchKind.KSU) {
+                    if (sourceImage != null) fileKmi else knownDeviceKmi.ifBlank { RootPatcher.detectKmi() }.also {
+                        if (it.isBlank()) throw IllegalStateException("Could not detect device KMI")
+                        onMain { rootKmi = it }
+                    }
+                } else ""
+                val outcome = RootPatcher.patchAndFlash(
+                    context = app,
+                    workingFolder = workingFolder.takeIf { it.isNotBlank() },
+                    slot = slot,
+                    solution = solution,
+                    channel = channel,
+                    targetPartition = effectivePartition,
+                    kmi = kmi,
+                    githubToken = token,
+                    apatchSuperkey = superkey,
+                    log = { appendLog(_flasherLog, it) },
+                    onProgress = { text, pct ->
+                        JobForegroundService.update(app, s(R.string.root_patch_title), text, pct)
+                    },
+                    autoBackup = autoBackupBeforeFlash,
+                    flash = flash,
+                    sourceImage = sourceImage,
+                )
+                if (flash) {
+                    if (details != null) {
+                        appendLog(_flasherLog, "Refreshing slot info…")
+                        val refreshed = FlasherManager.refreshSlot(app, selectedSlotSuffix, details.slotSuffix)
+                        onMain { if (selectedSlotSuffix == "_b") slotB = refreshed else slotA = refreshed }
+                    }
+                    refreshBackupsOnly()
+                    result = if (details != null && details.isAb && selectedSlotSuffix != details.slotSuffix) {
+                        s(R.string.msg_root_patch_ok) + " " + s(R.string.msg_part_flashed_inactive, effectivePartition, selectedSlotSuffix)
+                    } else {
+                        s(R.string.msg_root_patch_ok)
+                    }
+                } else {
+                    result = s(R.string.msg_root_patch_only_ok, outcome.savedPath ?: workingFolder)
+                }
+            } catch (e: Throwable) {
+                appendLog(_flasherLog, "ERROR: ${e.message}")
+                val detail = e.message?.trim().orEmpty()
+                result = if (detail.isEmpty()) s(R.string.msg_root_patch_failed)
+                else s(R.string.msg_root_patch_failed) + " " + detail
+            } finally {
+                val finalResult = result
+                onMain {
+                    flasherRunning = false
+                    if (finalResult != null) flasherResult = finalResult
+                }
+                endJob()
+            }
+        }
     }
 
     private fun loadFlasherData() {
@@ -718,6 +1038,11 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                     throw e
                 }
                 val details = FlasherManager.readDeviceDetails(app)
+                val kmi = try { RootPatcher.detectKmi() } catch (_: Throwable) { "" }
+                onMain {
+                    rootKmi = kmi
+                    refreshRootOnlineInfo()
+                }
                 val suffixes = if (details.isAb) listOf("_a", "_b") else listOf("")
                 var a: SlotDetails? = null
                 var b: SlotDetails? = null
@@ -1000,6 +1325,54 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 }
             } catch (e: Throwable) {
                 onMain { uiMessage = s(R.string.msg_open_driver_failed, e.message ?: "") }
+            }
+        }
+    }
+
+
+    fun downloadAndInstallManagerApk() {
+        if (flasherRunning) { uiMessage = s(R.string.msg_another_flasher_job); return }
+        val solution = rootSolution
+        val channel = rootChannel
+        if (channel == RootChannel.DEV_CI && githubToken.isBlank()) {
+            uiMessage = s(R.string.msg_root_token_required)
+            return
+        }
+        val token = githubToken
+        val title = "Downloading ${solution.displayName} manager APK"
+        flasherRunning = true
+        appendLog(_flasherLog, "── $title")
+        beginJob(title)
+        JobForegroundService.update(app, s(R.string.root_manager_install_button), s(R.string.notification_working), null)
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val file = RootPatcher.downloadManagerApk(
+                    context = app,
+                    solution = solution,
+                    channel = channel,
+                    token = token,
+                    log = { appendLog(_flasherLog, it) },
+                    onProgress = { text, pct ->
+                        JobForegroundService.update(app, s(R.string.root_manager_install_button), text, pct)
+                    },
+                )
+                appendLog(_flasherLog, "Manager APK ready: ${file.absolutePath}")
+                onMain {
+                    flasherRunning = false
+                    val started = try { UpdateManager.installApk(app, file) } catch (_: Throwable) { false }
+                    uiMessage = if (started) s(R.string.msg_root_manager_ready, solution.displayName)
+                    else s(R.string.msg_allow_unknown_sources)
+                }
+            } catch (e: Throwable) {
+                appendLog(_flasherLog, "ERROR: ${e.message}")
+                onMain {
+                    flasherRunning = false
+                    val detail = e.message?.trim().orEmpty()
+                    uiMessage = if (detail.isEmpty()) s(R.string.msg_root_manager_failed)
+                    else s(R.string.msg_root_manager_failed) + " " + detail
+                }
+            } finally {
+                endJob()
             }
         }
     }

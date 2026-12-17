@@ -77,12 +77,27 @@ Release signing uses a local keystore at `keystore/ripp-n-flash.jks` (alias `rip
 - **Flasher:** Kotlin orchestration of root commands via `su` using bundled helper binaries/scripts from the KernelFlasher fork; root detection and operation gating in `RootShell` / `AppViewModel` / `FlasherManager`.
 
 ## Credits & Licenses
+
+### Special Thanks
+- **P.A.N.Z. (DerpFest team)** — credit for their work for the community, and for motivating me to get more involved in the Android scene and development.
+- **Jonas Salo** — credit for his work for the community, and for motivating me to get more involved in the Android scene and development.
+
+### Projects & Components
 - **otaripper** — created by **Syed Insaf** (https://github.com/syedinsaf/otaripper), v3.7.0, Apache-2.0.
 - **KernelFlasher** — original project created by **capntrips** (https://github.com/capntrips/KernelFlasher), MIT. Flasher features based on the fork **fatalcoder524/KernelFlasher** (https://github.com/fatalcoder524/KernelFlasher), branch `allow-errors`, by **fatalcoder524**.
 - **AnyKernel3** — created by **osm0sis** (https://github.com/osm0sis/AnyKernel3).
 - Bundled components: **Magisk magiskboot** by topjohnwu, **BusyBox**, httools/lptools/mkbootfs, ksuinit.
 - **JetBrains Mono** — SIL Open Font License 1.1 (license in `assets/licenses/JetBrainsMono-OFL.txt`).
-- **P.A.N.Z. (DerpFest team)** — credit for their work for the community, and for motivating me to get more involved in the Android scene and development.
-- **Jonas Salo** — credit for his work for the community, and for motivating me to get more involved in the Android scene and development.
+
+### Root Solution Sources & Creators (fetched live; not bundled)
+Root solution artifacts and manager APKs are downloaded at runtime from each project's official GitHub repository; no root binaries or APKs are bundled in Ripp-N-Flash.
+- **KernelSU** — created by **tiann (weishu)** — https://github.com/tiann/KernelSU — GPL-3.0.
+- **KernelSU-Next** — by **rifsxd** and KernelSU-Next contributors, based on KernelSU — https://github.com/KernelSU-Next/KernelSU-Next — GPL-3.0.
+- **BakaSU / ReSukiSU** — by Baka-SU contributors, based on KernelSU — https://github.com/Baka-SU/BakaSU — GPL-3.0.
+- **FinaSU** — by **LyraVoid** and contributors, based on KernelSU — https://github.com/LyraVoid/FinaSU — GPL-3.0.
+- **SukiSU-Nova** — by SukiSU-Nova contributors, based on KernelSU — https://github.com/SukiSU-Nova/SukiSU-Nova — GPL-3.0.
+- **YukiSU** — by **Rouyashiki** and contributors, based on KernelSU — https://github.com/Rouyashiki/YukiSU — GPL-3.0.
+- **Magisk** — created by **topjohnwu (John Wu)** — https://github.com/topjohnwu/Magisk — GPL-3.0.
+- **APatch** — created by **bmax121** and contributors — https://github.com/bmax121/APatch — GPL-3.0.
 
 Full notices: `NOTICE.md` and `app/src/main/assets/licenses/`.

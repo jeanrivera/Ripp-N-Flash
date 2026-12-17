@@ -1,5 +1,9 @@
 # Ripp-N-Flash — third-party notices
 
+## Special Thanks
+- **P.A.N.Z. (DerpFest team)** — credit for their work for the community, and for motivating me to get more involved in the Android scene and development.
+- **Jonas Salo** — credit for his work for the community, and for motivating me to get more involved in the Android scene and development.
+
 This app bundles or is derived from the following open-source projects:
 
 - **otaripper** v3.7.0 — Copyright Syed Insaf — Apache License 2.0
@@ -14,6 +18,18 @@ This app bundles or is derived from the following open-source projects:
 - **Magisk** (`magiskboot`) — GPL-3.0 — https://github.com/topjohnwu/Magisk
 - **BusyBox** — GPL-2.0 — https://busybox.net/
 - **liblp / httools / lptools** — from KernelFlasher's dependency set, see upstream notices.
+
+## Root Solution Sources & Creators (fetched live; not bundled)
+Root solution artifacts and manager APKs are downloaded at runtime from each project's official GitHub repository; no root binaries or APKs are bundled in Ripp-N-Flash.
+
+- **KernelSU** — created by tiann (weishu) — https://github.com/tiann/KernelSU — GPL-3.0
+- **KernelSU-Next** — by rifsxd and KernelSU-Next contributors, based on KernelSU — https://github.com/KernelSU-Next/KernelSU-Next — GPL-3.0
+- **BakaSU / ReSukiSU** — by Baka-SU contributors, based on KernelSU — https://github.com/Baka-SU/BakaSU — GPL-3.0
+- **FinaSU** — by LyraVoid and contributors, based on KernelSU — https://github.com/LyraVoid/FinaSU — GPL-3.0
+- **SukiSU-Nova** — by SukiSU-Nova contributors, based on KernelSU — https://github.com/SukiSU-Nova/SukiSU-Nova — GPL-3.0
+- **YukiSU** — by Rouyashiki and contributors, based on KernelSU — https://github.com/Rouyashiki/YukiSU — GPL-3.0
+- **Magisk** — created by topjohnwu (John Wu) — https://github.com/topjohnwu/Magisk — GPL-3.0
+- **APatch** — created by bmax121 and contributors — https://github.com/bmax121/APatch — GPL-3.0
 - **JetBrains Mono** — Copyright 2020 The JetBrains Mono Project Authors — SIL Open Font License 1.1
   https://github.com/JetBrains/JetBrainsMono (bundled font files in `res/font/`, license in `assets/licenses/JetBrainsMono-OFL.txt`).
 - **Rust crates** used by otaripper include ring, rustls, zstd, liblzma, bzip2, prost, rayon, zip,
@@ -21,7 +37,3 @@ This app bundles or is derived from the following open-source projects:
 
 Android platform icons: none copied; app icon is original.
 
-## Acknowledgements
-
-- **P.A.N.Z. (DerpFest team)** — credit for their work for the community, and for motivating me to get more involved in the Android scene and development.
-- **Jonas Salo** — credit for his work for the community, and for motivating me to get more involved in the Android scene and development.

@@ -1025,7 +1025,6 @@ private fun ArbScreen(vm: AppViewModel) {
 
 @Composable
 private fun UpdatesScreen(vm: AppViewModel) {
-    val context = LocalContext.current
     LaunchedEffect(Unit) { vm.refreshUpdateInfo() }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
@@ -1071,44 +1070,6 @@ private fun UpdatesScreen(vm: AppViewModel) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-        }
-
-        SectionCard(stringResource(R.string.appearance)) {
-            Text(stringResource(R.string.choose_theme), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                for ((mode, label) in ThemeOptions) {
-                    FilterChip(
-                        selected = vm.themeMode == mode,
-                        onClick = { vm.selectThemeMode(mode) },
-                        label = { Text(stringResource(label), fontSize = 12.sp) }
-                    )
-                }
-            }
-            HorizontalDivider()
-            Text(stringResource(R.string.choose_font), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                for ((mode, label) in FontOptions) {
-                    FilterChip(
-                        selected = vm.fontMode == mode,
-                        onClick = { vm.selectFontMode(mode) },
-                        label = { Text(stringResource(label), fontSize = 12.sp) }
-                    )
-                }
-            }
-            HorizontalDivider()
-            Text(stringResource(R.string.choose_language), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                for ((mode, label) in LanguageOptions) {
-                    FilterChip(
-                        selected = vm.languageMode == mode,
-                        onClick = {
-                            vm.selectLanguage(mode)
-                            (context as? Activity)?.recreate()
-                        },
-                        label = { Text(stringResource(label), fontSize = 12.sp) }
-                    )
-                }
-            }
         }
 
         SectionCard(stringResource(R.string.versions)) {

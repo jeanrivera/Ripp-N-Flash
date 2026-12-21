@@ -386,4 +386,12 @@
     <string name="notification_extraction_success_text">OTA extraction finished successfully. Tap to open Ripp-N-Flash.</string>
     <string name="root_vendor_boot_note">Vendor boot image detected. Choose vendor_boot or vendor_kernel_boot to match your device.</string>
     <string name="extractor_log_title">Extractor Log</string>
+    <string name="accent_label">Accent color</string>
+    <string name="accent_note">Applied on top of any selected theme.</string>
+    <string name="accent_default">Default</string>
+    <string name="accent_custom">Custom color…</string>
+    <string name="accent_picker_title">Custom accent color</string>
+    <string name="accent_hue">Hue</string>
+    <string name="accent_saturation">Saturation</string>
+    <string name="accent_brightness">Brightness</string>
 </resources>

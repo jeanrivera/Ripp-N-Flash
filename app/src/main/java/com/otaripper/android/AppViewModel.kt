@@ -171,6 +171,8 @@ class AppViewModel(internal val app: Application) : AndroidViewModel(app) {
         private set
     var fontMode by mutableStateOf(prefs.getString("font_mode", "jetbrains_mono") ?: "jetbrains_mono")
         private set
+    var accentColorHex by mutableStateOf(prefs.getString("accent_color", "").orEmpty())
+        private set
     var languageMode by mutableStateOf(prefs.getString("language_mode", "system") ?: "system")
         private set
     var freeSpaceBytes by mutableStateOf(0L)
@@ -188,6 +190,13 @@ class AppViewModel(internal val app: Application) : AndroidViewModel(app) {
         fontMode = mode
         prefs.edit().putString("font_mode", mode).apply()
     }
+    fun selectAccentColor(hex: String) {
+        val raw = hex.trim().removePrefix("#").uppercase(Locale.US)
+        val clean = if (Regex("^[0-9A-F]{6}$").matches(raw)) "#$raw" else ""
+        accentColorHex = clean
+        prefs.edit().putString("accent_color", clean).apply()
+    }
+
     fun selectLanguage(mode: String) {
         languageMode = mode
         prefs.edit().putString("language_mode", mode).apply()

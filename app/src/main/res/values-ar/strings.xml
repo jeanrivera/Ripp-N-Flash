@@ -385,4 +385,5 @@
     <string name="notification_extraction_success_title">نجح الاستخراج</string>
     <string name="notification_extraction_success_text">اكتمل استخراج OTA بنجاح. اضغط لفتح Ripp-N-Flash.</string>
     <string name="root_vendor_boot_note">تم اكتشاف صورة vendor boot. اختر vendor_boot أو vendor_kernel_boot حسب جهازك.</string>
+    <string name="extractor_log_title">سجل المستخرج</string>
 </resources>

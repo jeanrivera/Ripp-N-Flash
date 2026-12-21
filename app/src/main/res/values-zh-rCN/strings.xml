@@ -385,4 +385,5 @@
     <string name="notification_extraction_success_title">提取成功</string>
     <string name="notification_extraction_success_text">OTA 提取已成功完成。点击打开 Ripp-N-Flash。</string>
     <string name="root_vendor_boot_note">检测到 vendor boot 镜像。请根据设备选择 vendor_boot 或 vendor_kernel_boot。</string>
+    <string name="extractor_log_title">提取器日志</string>
 </resources>

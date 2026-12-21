@@ -877,7 +877,7 @@ private fun ExtractorScreen(vm: AppViewModel) {
             ) { Text(stringResource(R.string.clean_folders)) }
         }
 
-        SectionCard(stringResource(R.string.log_title)) {
+        SectionCard(stringResource(R.string.extractor_log_title)) {
             LogPanel(
                 lines = vm.otaripperLog,
                 running = vm.otaripperRunning,

@@ -6,11 +6,11 @@ Android app combining **otaripper** (Rust OTA extractor) with **KernelFlasher** 
 
 - **Package:** `com.otaripper.android`
 - **App name:** Ripp-N-Flash
-- **Version:** 1.2.1 (build 8)
+- **Version:** 1.2.2 (build 9)
 - **Min SDK:** 29 (Android 10), **Target/Compile SDK:** 36
 - **ABI:** arm64-v8a
 - **GitHub:** https://github.com/jeanrivera/Ripp-N-Flash
-- **Release APK:** [Ripp-N-Flash latest release](https://github.com/jeanrivera/Ripp-N-Flash/releases/latest) (asset `Ripp-N-Flash-1.2.1-release.apk`)
+- **Release APK:** [Ripp-N-Flash latest release](https://github.com/jeanrivera/Ripp-N-Flash/releases/latest) (asset `Ripp-N-Flash-1.2.2-release.apk`)
 
 ## Features
 

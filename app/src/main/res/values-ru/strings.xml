@@ -182,9 +182,9 @@
     <string name="kernel_fmt">Формат ядра</string>
     <string name="ramdisk_fmt">Формат ramdisk</string>
     <string name="ramdisk_location">Расположение ramdisk</string>
-    <string name="boot_sha1">Boot SHA1</string>
+    <string name="boot_sha1">SHA1 загрузочного образа</string>
     <string name="slot_kernel_version">Версия ядра слота</string>
-    <string name="vendor_dlkm">Vendor DLKM</string>
+    <string name="vendor_dlkm">DLKM поставщика</string>
     <string name="not_found">Не найдено</string>
     <string name="mounted">Смонтирован</string>
     <string name="mapped_unmounted">Сопоставлен (не смонтирован)</string>
@@ -232,9 +232,9 @@
     <string name="root_locked_desc">Функции Kernel Flasher неактивны и отображаются серыми до подтверждения root-доступа (uid 0 через su). Извлечение и ARB-скан Ripp-N-Flash работают без root.</string>
     <string name="root_denied_hint">Если root отклонён: в KernelSU Next откройте Superuser -&gt; Ripp-N-Flash -&gt; включите Superuser (и оставьте включённой SU compatibility); в Magisk/APatch подтвердите запрос root, затем нажмите кнопку ниже.</string>
     <string name="reboot_system">Система</string>
-    <string name="reboot_recovery">Recovery</string>
+    <string name="reboot_recovery">Режим восстановления</string>
     <string name="reboot_bootloader">Загрузчик</string>
-    <string name="reboot_download">Download</string>
+    <string name="reboot_download">Режим загрузки</string>
     <string name="reboot_edl">EDL</string>
     <string name="msg_select_ota">Сначала выберите OTA .zip / payload.bin или введите URL.</string>
     <string name="msg_failed_open_file">Не удалось открыть файл: %1$s</string>

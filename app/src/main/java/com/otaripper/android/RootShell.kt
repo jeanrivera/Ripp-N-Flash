@@ -190,6 +190,20 @@ object RootShell {
             .start()
     }
 
+    /** Opens a root process that reads a byte range from a block device (4096-byte aligned read). */
+    fun openBinaryReadRange(blockPath: String, offsetBytes: Long, lengthBytes: Int): Process {
+        val bs = 4096L
+        val aligned = (offsetBytes / bs) * bs
+        val skip = aligned / bs
+        val prefix = offsetBytes - aligned
+        val count = ((prefix + lengthBytes + bs - 1) / bs).coerceAtLeast(1L)
+        val cmd = PATH_PREFIX + "dd if=" + shellQuote(blockPath) +
+            " bs=4096 skip=$skip count=$count 2>/dev/null"
+        return ProcessBuilder(suArgs(cmd, false))
+            .redirectErrorStream(false)
+            .start()
+    }
+
     /** Opens a root process that writes stdin into a block device via dd. */
     fun openBinaryWrite(blockPath: String): Process {
         val cmd = PATH_PREFIX + "dd of=" + shellQuote(blockPath) + " bs=4096 conv=notrunc"

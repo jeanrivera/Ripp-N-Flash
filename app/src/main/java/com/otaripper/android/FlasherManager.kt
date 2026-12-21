@@ -237,29 +237,55 @@ object FlasherManager {
         )
     }
 
-    private fun parseTag(output: String, key: String): String? {
-        val re = Regex(Regex.escape(key) + "\\s*\\[([^\\]]+)]")
-        return re.find(output)?.groupValues?.get(1)
+    private typealias BootHeaderInfo = ImageInspector.Header
+
+    private fun le32(b: ByteArray, off: Int): Long = ImageInspector.le32(b, off)
+    private fun alignUp(value: Long, page: Int): Long = ImageInspector.alignUp(value, page)
+
+    private fun readDeviceBytes(device: String, offset: Long, length: Int): ByteArray {
+        if (length <= 0) return ByteArray(0)
+        val proc = RootShell.openBinaryReadRange(device, offset, length)
+        val out = ByteArray(length)
+        var total = 0
+        try {
+            proc.inputStream.use { input ->
+                while (total < length) {
+                    val n = input.read(out, total, length - total)
+                    if (n <= 0) break
+                    total += n
+                }
+            }
+        } catch (_: Throwable) {
+        } finally {
+            try { proc.destroyForcibly() } catch (_: Throwable) {}
+        }
+        return if (total == length) out else out.copyOf(total)
     }
 
-    private fun parseVendorRamdisk(output: String): String? {
-        val re = Regex("VND_RAMDISK.*fmt=\\[([^\\]]+)]")
-        return re.find(output)?.groupValues?.get(1)
+    private fun inspectImageHeader(device: String): BootHeaderInfo? {
+        val h = readDeviceBytes(device, 0L, 4096)
+        return ImageInspector.parseHeader(h)
     }
 
-    private fun magiskUnpack(context: Context, workDir: File, device: String): String {
-        val cmd = "cd ${q(workDir.absolutePath)} && rm -rf ./* 2>/dev/null; " +
-            "${helper(context, "magiskboot")} unpack ${q(device)}"
-        val r = RootShell.run(cmd, timeoutSeconds = 180)
-        return r.output
+    private fun scanKernelVersion(device: String, kernelOffset: Long, kernelSize: Long): String? {
+        if (kernelSize < 1024) return null
+        val chunk = 2 * 1024 * 1024
+        val positions = LinkedHashSet<Long>()
+        positions.add((kernelSize / 2 - chunk / 2).coerceAtLeast(0))
+        positions.add(0)
+        if (kernelSize > chunk * 2) positions.add((kernelSize * 3 / 4).coerceAtLeast(0))
+        for (pos in positions) {
+            val len = minOf(chunk.toLong(), kernelSize - pos).toInt()
+            if (len <= 0) continue
+            val bytes = readDeviceBytes(device, kernelOffset + pos, len)
+            ImageInspector.extractKernelVersionBanner(bytes)?.let { return it }
+        }
+        return null
     }
 
-    private fun magiskCleanup(context: Context, workDir: File) {
-        RootShell.run(
-            "cd ${q(workDir.absolutePath)} && ${helper(context, "magiskboot")} cleanup 2>/dev/null; " +
-                "rm -rf ${q(workDir.absolutePath)}",
-            timeoutSeconds = 30
-        )
+    private fun ramdiskOffset(header: BootHeaderInfo): Long {
+        return if (header.isVendor) alignUp(header.headerSize.toLong(), header.pageSize)
+        else header.pageSize.toLong() + alignUp(header.kernelSize, header.pageSize)
     }
 
     fun refreshSlot(context: Context, slotSuffix: String, activeSuffix: String): SlotDetails {
@@ -284,8 +310,6 @@ object FlasherManager {
                 slotSuffix, isActive, null, null, null, null, null, null, null, null, null,
                 available, false, false, false, "boot partition not found for slot ${slotSuffix.ifEmpty { "default" }}"
             )
-        val work = File(context.filesDir, "slotwork_${slotSuffix.ifEmpty { "main" }}")
-        work.mkdirs()
         try {
             var unbootable: Boolean? = null
             var successful: Boolean? = null
@@ -298,84 +322,61 @@ object FlasherManager {
                 successful = r2.code == 0
             }
 
-            val bootOut = magiskUnpack(context, work, bootDevice)
-            val headerVersion = parseTag(bootOut, "HEADER_VER")
-            val bootFmt = parseTag(bootOut, "KERNEL_FMT")
-            var ramdiskFmt = parseTag(bootOut, "RAMDISK_FMT")
-            var ramdiskLocation: String? = if (ramdiskFmt != null) "boot.img" else null
-            var kernelVersion: String? = null
+            val bootHdr = inspectImageHeader(bootDevice)
+                ?: throw IllegalStateException("Unable to parse boot image header")
+            val headerVersion = bootHdr.headerVersion.toString()
+            val kernelOffset = bootHdr.pageSize.toLong()
+            var bootFmt: String? = null
+            if (bootHdr.kernelSize > 0) {
+                val kb = readDeviceBytes(bootDevice, kernelOffset, 32)
+                bootFmt = ImageInspector.detectCompression(kb) ?: "raw"
+            }
+            var ramdiskFmt: String? = null
+            var ramdiskLocation: String? = null
+            if (bootHdr.ramdiskSize > 0) {
+                val rb = readDeviceBytes(bootDevice, ramdiskOffset(bootHdr), 32)
+                ramdiskFmt = ImageInspector.detectCompression(rb) ?: "raw"
+                ramdiskLocation = "boot.img"
+            }
 
-            val kernelFile = File(work, "kernel")
-            if (kernelFile.exists()) {
-                val rk = RootShell.run(
-                    "cd ${q(work.absolutePath)} && strings kernel 2>/dev/null | grep -E -m1 'Linux version.*#' | cut -d' ' -f3-",
-                    timeoutSeconds = 20
-                )
-                val raw = rk.output.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
-                if (raw != null) {
-                    kernelVersion = raw.replace(Regex("\\(.+\\)"), "").replace(Regex("\\s+"), " ").trim()
-                }
+            var kernelVersion: String? = if (bootFmt == "raw") {
+                scanKernelVersion(bootDevice, kernelOffset, bootHdr.kernelSize)
+            } else null
+            if (kernelVersion == null && isActive) {
+                val rr = RootShell.run("uname -r", timeoutSeconds = 10, mountMaster = false).output
+                    .lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
+                if (!rr.isNullOrBlank()) kernelVersion = rr
             }
 
             val initBootDevice = findBlockDeviceCtx(context, "init_boot", slotSuffix, ctx)
             if (ramdiskFmt == null && initBootDevice != null) {
-                val out = magiskUnpack(context, work, initBootDevice)
-                val fmt = parseTag(out, "RAMDISK_FMT")
-                if (fmt != null) {
-                    ramdiskFmt = fmt
+                val ih = inspectImageHeader(initBootDevice)
+                if (ih != null && !ih.isVendor && ih.ramdiskSize > 0) {
+                    val rb = readDeviceBytes(initBootDevice, ramdiskOffset(ih), 32)
+                    ramdiskFmt = ImageInspector.detectCompression(rb) ?: "raw"
                     ramdiskLocation = "init_boot.img"
-                }
-                if (kernelFile.exists() && kernelVersion == null) {
-                    val rk = RootShell.run(
-                        "cd ${q(work.absolutePath)} && strings kernel 2>/dev/null | grep -E -m1 'Linux version.*#' | cut -d' ' -f3-",
-                        timeoutSeconds = 20
-                    )
-                    val raw = rk.output.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
-                    if (raw != null) {
-                        kernelVersion = raw.replace(Regex("\\(.+\\)"), "").replace(Regex("\\s+"), " ").trim()
-                    }
                 }
             }
             if (ramdiskFmt == null) {
                 for (vendorPart in listOf("vendor_boot", "vendor_kernel_boot")) {
                     val vendorDevice = findBlockDeviceCtx(context, vendorPart, slotSuffix, ctx) ?: continue
-                    val out = magiskUnpack(context, work, vendorDevice)
-                    val fmt = parseVendorRamdisk(out)
-                    if (fmt != null) {
-                        ramdiskFmt = fmt
-                        ramdiskLocation = "$vendorPart.img"
-                        break
-                    }
+                    val vh = inspectImageHeader(vendorDevice) ?: continue
+                    if (!vh.isVendor || vh.ramdiskSize <= 0) continue
+                    val rb = readDeviceBytes(vendorDevice, ramdiskOffset(vh), 32)
+                    ramdiskFmt = ImageInspector.detectCompression(rb) ?: "raw"
+                    ramdiskLocation = "$vendorPart.img"
+                    break
                 }
-            }
-
-            // SHA1 matches KernelFlasher's boot identifier.
-            var sha1: String? = null
-            val ramdiskFile = File(work, "ramdisk.cpio")
-            val kernelExists = File(work, "kernel").exists()
-            val magisk = helper(context, "magiskboot")
-            if (ramdiskFile.exists()) {
-                val test = RootShell.run(
-                    "cd ${q(work.absolutePath)} && $magisk cpio ramdisk.cpio test",
-                    timeoutSeconds = 120
-                )
-                sha1 = when (test.code) {
-                    0 -> RootShell.run("$magisk sha1 ${q(bootDevice)}", timeoutSeconds = 120).output
-                        .lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
-                    1 -> RootShell.run(
-                        "cd ${q(work.absolutePath)} && $magisk cpio ramdisk.cpio sha1",
-                        timeoutSeconds = 120
-                    ).output.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
-                    else -> null
-                }
-            } else if (kernelExists) {
-                sha1 = RootShell.run("$magisk sha1 ${q(bootDevice)}", timeoutSeconds = 120).output
-                    .lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
             }
             if (headerVersion == "4" && ramdiskLocation == null) {
                 ramdiskLocation = "boot.img"
                 ramdiskFmt = "lz4_legacy"
             }
+
+            val bootSha1 = RootShell.run(
+                "${helper(context, "magiskboot")} sha1 ${q(bootDevice)}",
+                timeoutSeconds = 60
+            ).output.lineSequence().map { it.trim() }.firstOrNull { Regex("^[0-9a-fA-F]{40}$").matches(it) }
 
             var hasVendor = false
             var vendorMapped = false
@@ -412,7 +413,7 @@ object FlasherManager {
                 bootFmt = bootFmt,
                 ramdiskFmt = ramdiskFmt,
                 ramdiskLocation = ramdiskLocation,
-                bootSha1 = sha1,
+                bootSha1 = bootSha1,
                 kernelVersion = kernelVersion,
                 availablePartitions = available,
                 hasVendorDlkm = hasVendor,
@@ -425,8 +426,6 @@ object FlasherManager {
                 slotSuffix, isActive, bootDevice, null, null, null, null, null, null, null, null,
                 available, false, false, false, e.message ?: "Failed to inspect slot"
             )
-        } finally {
-            try { magiskCleanup(context, work) } catch (_: Throwable) {}
         }
     }
 

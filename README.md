@@ -10,6 +10,7 @@ Android app combining **otaripper** (Rust OTA extractor) with **KernelFlasher** 
 - **Min SDK:** 29 (Android 10), **Target/Compile SDK:** 36
 - **ABI:** arm64-v8a
 - **GitHub:** https://github.com/jeanrivera/Ripp-N-Flash
+- **XDA thread:** https://xdaforums.com/t/app-ripp-n-flash-full-ota-extractor-kenel-flasher-backup-root-patcher-arb-scanner.4814004/
 - **Release APK:** [Ripp-N-Flash latest release](https://github.com/jeanrivera/Ripp-N-Flash/releases/latest) (asset `Ripp-N-Flash-1.2.3-beta.5-release.apk`)
 
 ## Features

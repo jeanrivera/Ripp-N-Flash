@@ -385,4 +385,5 @@
     <string name="notification_extraction_success_title">Extração concluída</string>
     <string name="notification_extraction_success_text">A extração da OTA foi concluída com sucesso. Toque para abrir o Ripp-N-Flash.</string>
     <string name="root_vendor_boot_note">Imagem vendor boot detectada. Escolha vendor_boot ou vendor_kernel_boot de acordo com o seu dispositivo.</string>
+    <string name="extractor_log_title">Log do extrator</string>
 </resources>

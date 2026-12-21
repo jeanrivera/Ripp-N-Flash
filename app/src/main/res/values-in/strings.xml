@@ -385,4 +385,5 @@
     <string name="notification_extraction_success_title">Ekstraksi berhasil</string>
     <string name="notification_extraction_success_text">Ekstraksi OTA selesai dengan sukses. Ketuk untuk membuka Ripp-N-Flash.</string>
     <string name="root_vendor_boot_note">Image vendor boot terdeteksi. Pilih vendor_boot atau vendor_kernel_boot sesuai perangkat Anda.</string>
+    <string name="extractor_log_title">Log ekstraktor</string>
 </resources>

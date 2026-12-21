@@ -1160,7 +1160,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             var temp = false
             try {
                 file = FileUtil.resolveUriToFile(app, uri, File(app.cacheDir, "incoming"))
-                temp = file.absolutePath.startsWith(app.cacheDir.absolutePath)
+                temp = file.absolutePath.startsWith(app.cacheDir.absolutePath + File.separator)
                 val f = file
                 onMain { lastAk3Name = f.name }
                 runFlasherJobOnCurrentThread("Flashing AK3 zip ${f.name}", f, temp, useMkbootfs)
@@ -1257,7 +1257,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             var temp = false
             try {
                 file = FileUtil.resolveUriToFile(app, uri, File(app.cacheDir, "incoming"))
-                temp = file.absolutePath.startsWith(app.cacheDir.absolutePath)
+                temp = file.absolutePath.startsWith(app.cacheDir.absolutePath + File.separator)
                 val f = file
                 val slot = currentSlot()
                 val details = deviceDetails
@@ -1305,7 +1305,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             var temp = false
             try {
                 file = FileUtil.resolveUriToFile(app, uri, File(app.cacheDir, "incoming"))
-                temp = file.absolutePath.startsWith(app.cacheDir.absolutePath)
+                temp = file.absolutePath.startsWith(app.cacheDir.absolutePath + File.separator)
                 val f = file
                 val slot = currentSlot() ?: run { onMain { uiMessage = s(R.string.msg_device_info_not_ready_simple) }; return@launch }
                 val details = deviceDetails ?: run { onMain { uiMessage = s(R.string.msg_device_info_not_ready_simple) }; return@launch }

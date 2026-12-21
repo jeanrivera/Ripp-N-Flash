@@ -5,6 +5,7 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.io.OutputStream
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 enum class RootStatus { CHECKING, GRANTED, DENIED }
 
@@ -102,7 +103,7 @@ object RootShell {
         val p = ProcessBuilder(suArgs(full, mountMaster))
             .redirectErrorStream(true)
             .start()
-        val sb = StringBuilder()
+        val sb = StringBuffer()
         val reader = Thread {
             try {
                 p.inputStream.bufferedReader().use { br ->
@@ -129,7 +130,8 @@ object RootShell {
         command: String,
         onLine: (String) -> Unit,
         mountMaster: Boolean = true,
-        registerProcess: ((Process) -> Unit)? = null
+        registerProcess: ((Process) -> Unit)? = null,
+        timeoutSeconds: Long = 3600,
     ): ExecResult {
         val full = PATH_PREFIX + command
         val p = ProcessBuilder(suArgs(full, mountMaster))
@@ -137,6 +139,20 @@ object RootShell {
             .start()
         registerProcess?.invoke(p)
         val lines = ArrayList<String>()
+        // Hang backstop: a su command that never finishes would otherwise
+        // block the caller forever. Killing the process at the deadline makes
+        // the read loop see EOF so runStreaming returns with a timeout marker.
+        val timedOut = AtomicBoolean(false)
+        val watchdog = Thread {
+            try {
+                Thread.sleep(timeoutSeconds * 1000)
+            } catch (_: InterruptedException) {
+                return@Thread
+            }
+            timedOut.set(true)
+            try { if (p.isAlive) p.destroyForcibly() } catch (_: Throwable) {}
+        }.apply { isDaemon = true }
+        watchdog.start()
         try {
             p.inputStream.bufferedReader().use { br ->
                 var line: String?
@@ -150,7 +166,13 @@ object RootShell {
             onLine("[stream error] ${e.message}")
         }
         val code = p.waitFor()
-        return ExecResult(code, lines.joinToString("\n"))
+        watchdog.interrupt()
+        val output = lines.joinToString("\n")
+        return if (timedOut.get()) {
+            ExecResult(code, output + "\n[timed out after ${timeoutSeconds}s]")
+        } else {
+            ExecResult(code, output)
+        }
     }
 
     /** Opens a root process whose stdout is raw binary data (stderr is not merged). */

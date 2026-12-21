@@ -731,12 +731,21 @@ object FlasherManager {
             throw IllegalStateException("Partition ${File(blockDevice).name} ($partSize bytes) is smaller than image ($imageSize bytes)")
         }
         if (partSize > imageSize) {
-            log("Partition is larger than image; zero-filling first…")
-            val z = RootShell.run(
-                "dd bs=4096 if=/dev/zero of=${q(blockDevice)} 2>/dev/null && sync",
-                timeoutSeconds = 900
-            )
-            if (z.code != 0) throw IllegalStateException("Failed to zero-fill $blockDevice: ${z.output}")
+            // Zero only the region after the image: the image write that
+            // follows overwrites everything before it, and a bounded dd can
+            // no longer be killed mid-way by the timeout and leave the device
+            // half-zeroed before flashing proceeds on top of it.
+            log("Partition is larger than image; zero-filling the tail first…")
+            val blockSize = 4096L
+            val skipBlocks = imageSize / blockSize
+            val zeroBlocks = (partSize - skipBlocks * blockSize) / blockSize
+            if (zeroBlocks > 0) {
+                val z = RootShell.run(
+                    "dd bs=$blockSize if=/dev/zero of=${q(blockDevice)} seek=$skipBlocks count=$zeroBlocks conv=notrunc 2>/dev/null && sync",
+                    timeoutSeconds = 900
+                )
+                if (z.code != 0) throw IllegalStateException("Failed to zero-fill $blockDevice: ${z.output}")
+            }
         }
         return flashBlockDevice(image, blockDevice, log, onProgress)
     }

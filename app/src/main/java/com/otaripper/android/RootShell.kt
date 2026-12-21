@@ -169,8 +169,10 @@ object RootShell {
             .start()
     }
 
+    private val ANSI_RE = Regex("\\u001B\\[[0-9;?]*[ -/]*[@-~]")
+
     fun sanitize(text: String): String {
-        return text.replace(Regex("\\u001B\\[[0-9;?]*[ -/]*[@-~]"), "")
+        return text.replace(ANSI_RE, "")
             .replace("\u0000", "")
     }
 }

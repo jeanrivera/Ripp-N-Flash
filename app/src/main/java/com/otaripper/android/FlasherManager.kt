@@ -625,7 +625,11 @@ object FlasherManager {
         if (backup.type == "ak3") {
             throw IllegalStateException("This is an AK3 zip backup; use Flash AK3 from backup instead.")
         }
-        val dir = File(backupsRoot(workingFolder), backup.name)
+        val root = backupsRoot(workingFolder).canonicalFile
+        val dir = File(root, backup.name).canonicalFile
+        if (!dir.path.startsWith(root.path + File.separator)) {
+            throw IllegalStateException("Refusing to restore from outside the backups directory")
+        }
         if (!dir.exists()) throw IllegalStateException("Backup ${backup.name} does not exist")
         var restored = 0
         for (part in partitionNames) {
@@ -1034,9 +1038,6 @@ object FlasherManager {
             else -> destination
         }
         try {
-            if (destination == "recovery") {
-                ProcessBuilder("su", "-c", "/system/bin/input keyevent 26").start().waitFor()
-            }
             val cmd = "/system/bin/svc power reboot $realDest || /system/bin/reboot $realDest"
             val p = ProcessBuilder("su", "-c", cmd).redirectErrorStream(true).start()
             // Don't wait indefinitely: the device is going down.

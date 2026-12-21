@@ -119,6 +119,9 @@ object UpdateManager {
                     out.flush()
                 }
             }
+            if (total > 0 && done != total) {
+                throw IOException("Truncated download from $url: received $done of $total bytes")
+            }
             if (dest.length() == 0L) throw IOException("Downloaded empty file from $url")
         } finally {
             conn.disconnect()
@@ -207,7 +210,10 @@ object UpdateManager {
         if (raw.isEmpty()) throw IllegalStateException("Enter a GitHub repo (owner/repo) or direct APK URL.")
         var downloadUrl: String
         var label = ""
-        if (raw.startsWith("http://") || raw.startsWith("https://")) {
+        if (raw.startsWith("http://")) {
+            throw IllegalArgumentException("Direct APK URLs must use https://, not http://")
+        }
+        if (raw.startsWith("https://")) {
             downloadUrl = raw
             label = raw.substringAfterLast('/').substringBefore('?').ifBlank { "APK" }
         } else {

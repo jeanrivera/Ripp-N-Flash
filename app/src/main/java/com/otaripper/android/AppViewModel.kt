@@ -38,7 +38,7 @@ fun formatBytes(bytes: Long): String {
     return String.format(Locale.US, "%.2f %s", value, units[idx])
 }
 
-private fun parseHumanBytes(text: String): Long {
+internal fun parseHumanBytes(text: String): Long {
     val t = text.trim()
     val m = Regex("^([0-9]+(?:\\.[0-9]+)?)\\s*([KMGTPE]?i?B|B)?$", RegexOption.IGNORE_CASE).find(t) ?: return 0L
     val value = m.groupValues[1].toDoubleOrNull() ?: return 0L
@@ -58,7 +58,7 @@ private fun parseHumanBytes(text: String): Long {
     return (value * mult).toLong()
 }
 
-private fun rebootDestRes(dest: String): Int = when (dest) {
+internal fun rebootDestRes(dest: String): Int = when (dest) {
     "system" -> R.string.reboot_system
     "recovery" -> R.string.reboot_recovery
     "bootloader" -> R.string.reboot_bootloader
@@ -67,7 +67,7 @@ private fun rebootDestRes(dest: String): Int = when (dest) {
     else -> R.string.reboot_system
 }
 
-private fun dirSizeBytes(dir: File): Long {
+internal fun dirSizeBytes(dir: File): Long {
     return try {
         dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
     } catch (_: Throwable) {
@@ -83,9 +83,9 @@ class AppViewModel(internal val app: Application) : AndroidViewModel(app) {
         if (Looper.myLooper() == Looper.getMainLooper()) block() else mainHandler.post(block)
     }
 
-    private val _otaripperLog = mutableStateListOf<String>()
+    internal val _otaripperLog = mutableStateListOf<String>()
     val otaripperLog: List<String> get() = _otaripperLog
-    private val _arbLog = mutableStateListOf<String>()
+    internal val _arbLog = mutableStateListOf<String>()
     val arbLog: List<String> get() = _arbLog
     internal val _flasherLog = mutableStateListOf<String>()
     val flasherLog: List<String> get() = _flasherLog
@@ -122,6 +122,97 @@ class AppViewModel(internal val app: Application) : AndroidViewModel(app) {
     fun patchBootWithRoot(partition: String, flash: Boolean = true) = rootPatch.patchBootWithRoot(partition, flash)
     fun downloadAndInstallManagerApk() = rootPatch.downloadAndInstallManagerApk()
 
+    internal val extractor = ExtractorController(this, app, prefs)
+    internal val arb = ArbController(this, app)
+
+    // ---------- Extractor forwarding properties/actions ----------
+    val inputMode: String get() = extractor.inputMode
+    val localInputPath: String? get() = extractor.localInputPath
+    val localInputDisplay: String get() = extractor.localInputDisplay
+    val inputUrl: String get() = extractor.inputUrl
+    val partitionsText: String get() = extractor.partitionsText
+    val listedPartitions: List<PartitionItem> get() = extractor.listedPartitions
+    val selectedListedPartitions: Set<String> get() = extractor.selectedListedPartitions
+    val threadsText: String get() = extractor.threadsText
+    val strictMode: Boolean get() = extractor.strictMode
+    val noVerify: Boolean get() = extractor.noVerify
+    val printHash: Boolean get() = extractor.printHash
+    val sanityCheck: Boolean get() = extractor.sanityCheck
+    val showStats: Boolean get() = extractor.showStats
+    val otaripperRunning: Boolean get() = extractor.otaripperRunning
+    fun updateInputMode(mode: String) = extractor.updateInputMode(mode)
+    fun updateInputUrl(url: String) = extractor.updateInputUrl(url)
+    fun setThreads(v: String) = extractor.setThreads(v)
+    fun setStrict(v: Boolean) = extractor.setStrict(v)
+    fun updateNoVerify(v: Boolean) = extractor.updateNoVerify(v)
+    fun updatePrintHash(v: Boolean) = extractor.updatePrintHash(v)
+    fun setSanity(v: Boolean) = extractor.setSanity(v)
+    fun updateShowStats(v: Boolean) = extractor.updateShowStats(v)
+    fun updatePartitionsText(v: String) = extractor.updatePartitionsText(v)
+    fun toggleListedPartition(name: String) = extractor.toggleListedPartition(name)
+    fun clearListedSelection() = extractor.clearListedSelection()
+    fun selectAllListed() = extractor.selectAllListed()
+    fun clearOtaripperLog() = extractor.clearOtaripperLog()
+    fun pickLocalInputUri(uri: Uri) = extractor.pickLocalInputUri(uri)
+    fun listPartitions() = extractor.listPartitions()
+    fun extract() = extractor.extract()
+    fun cancelOtaripper() = extractor.cancelOtaripper()
+    fun cleanExtracted() = extractor.cleanExtracted()
+
+    // ---------- ARB forwarding properties/actions ----------
+    val arbInput: String get() = arb.arbInput
+    val arbRunning: Boolean get() = arb.arbRunning
+    val deviceArbSummary: String? get() = arb.deviceArbSummary
+    val deviceArbDetails: String? get() = arb.deviceArbDetails
+    val deviceKernelArbDetected: Boolean? get() = arb.deviceKernelArbDetected
+    val deviceKernelArbEvidence: String? get() = arb.deviceKernelArbEvidence
+    fun updateArbInput(v: String) = arb.updateArbInput(v)
+    fun clearArbLog() = arb.clearArbLog()
+    fun pickArbInputUri(uri: Uri) = arb.pickArbInputUri(uri)
+    fun runArbScan() = arb.runArbScan()
+    fun cancelArbScan() = arb.cancelArbScan()
+    fun scanDeviceArb() = arb.scanDeviceArb()
+
+    internal val flasher = FlasherController(this, app)
+    val deviceDetails: DeviceDetails? get() = flasher.deviceDetails
+    var slotA: SlotDetails?
+        get() = flasher.slotA
+        internal set(value) { flasher.slotA = value }
+    var slotB: SlotDetails?
+        get() = flasher.slotB
+        internal set(value) { flasher.slotB = value }
+    val selectedSlotSuffix: String get() = flasher.selectedSlotSuffix
+    val backups: List<BackupInfo> get() = flasher.backups
+    val autoBackupBeforeFlash: Boolean get() = flasher.autoBackupBeforeFlash
+    var flasherResult: String?
+        get() = flasher.flasherResult
+        internal set(value) { flasher.flasherResult = value }
+    val lastAk3Name: String? get() = flasher.lastAk3Name
+    fun setAutoBackup(v: Boolean) = flasher.setAutoBackup(v)
+    fun selectSlot(suffix: String) = flasher.selectSlot(suffix)
+    fun clearFlasherLog() = flasher.clearFlasherLog()
+    fun clearFlasherResult() = flasher.clearFlasherResult()
+    fun currentSlot(): SlotDetails? = flasher.currentSlot()
+    fun refreshFlasher() = flasher.refreshFlasher()
+    internal fun loadFlasherData() = flasher.loadFlasherData()
+    internal fun refreshBackupsOnly() = flasher.refreshBackupsOnly()
+    internal fun loadBackupsOnly() = flasher.loadBackupsOnly()
+    internal fun requireRoot(): Boolean = flasher.requireRoot()
+    fun flashAk3Uri(uri: Uri, useMkbootfs: Boolean) = flasher.flashAk3Uri(uri, useMkbootfs)
+    fun flashAk3FromBackup(backup: BackupInfo) = flasher.flashAk3FromBackup(backup)
+    fun saveLastAk3AsBackup() = flasher.saveLastAk3AsBackup()
+    fun flashImageUri(partition: String, uri: Uri) = flasher.flashImageUri(partition, uri)
+    fun flashKsuDriverUri(uri: Uri) = flasher.flashKsuDriverUri(uri)
+    fun backupSelected(partitions: Set<String>) = flasher.backupSelected(partitions)
+    fun restoreBackup(backup: BackupInfo, partitions: Set<String>) = flasher.restoreBackup(backup, partitions)
+    fun deleteBackup(backup: BackupInfo) = flasher.deleteBackup(backup)
+    fun vendorDlkmAction(action: String) = flasher.vendorDlkmAction(action)
+    fun switchActiveSlot() = flasher.switchActiveSlot()
+    fun saveToolLog(tool: String) = flasher.saveToolLog(tool)
+    fun saveFlasherLog() = flasher.saveFlasherLog()
+    fun saveExtractorLog() = flasher.saveExtractorLog()
+    fun reboot(destination: String) = flasher.reboot(destination)
+
     private val logFlushLock = Any()
     private val pendingLogs = IdentityHashMap<MutableList<String>, MutableList<String>>()
     private var logFlushScheduled = false
@@ -156,7 +247,7 @@ class AppViewModel(internal val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun clearLog(list: MutableList<String>) {
+    internal fun clearLog(list: MutableList<String>) {
         synchronized(logFlushLock) { pendingLogs.remove(list) }
         list.clear()
     }
@@ -234,7 +325,7 @@ class AppViewModel(internal val app: Application) : AndroidViewModel(app) {
     var rootStatus by mutableStateOf(RootStatus.CHECKING)
         private set
     var flasherRefreshing by mutableStateOf(false)
-        private set
+        internal set
     var flasherRunning by mutableStateOf(false)
         internal set
 
@@ -267,82 +358,6 @@ class AppViewModel(internal val app: Application) : AndroidViewModel(app) {
         }
     }
     private var rootCheckInFlight = false
-
-    // ---------- Extractor state ----------
-    var inputMode by mutableStateOf("local") // local | url
-        private set
-    var localInputPath by mutableStateOf<String?>(null)
-        private set
-    var localInputDisplay by mutableStateOf("")
-        private set
-    var inputUrl by mutableStateOf("")
-        private set
-    var partitionsText by mutableStateOf("")
-        private set
-    var listedPartitions by mutableStateOf<List<PartitionItem>>(emptyList())
-        private set
-    var selectedListedPartitions by mutableStateOf<Set<String>>(emptySet())
-        private set
-    var threadsText by mutableStateOf("0")
-        private set
-    var strictMode by mutableStateOf(false)
-        private set
-    var noVerify by mutableStateOf(false)
-        private set
-    var printHash by mutableStateOf(false)
-        private set
-    var sanityCheck by mutableStateOf(false)
-        private set
-    var showStats by mutableStateOf(false)
-        private set
-    var otaripperRunning by mutableStateOf(false)
-        private set
-    private var extractProcess: Process? = null
-
-    fun updateInputMode(mode: String) {
-        if (mode != inputMode) {
-            listedPartitions = emptyList()
-            selectedListedPartitions = emptySet()
-        }
-        inputMode = mode
-    }
-    fun updateInputUrl(url: String) { inputUrl = url }
-    fun setThreads(v: String) { threadsText = v }
-    fun setStrict(v: Boolean) { strictMode = v; if (v) noVerify = false }
-    fun updateNoVerify(v: Boolean) { noVerify = v; if (v) strictMode = false }
-    fun updatePrintHash(v: Boolean) { printHash = v }
-    fun setSanity(v: Boolean) { sanityCheck = v }
-    fun updateShowStats(v: Boolean) { showStats = v }
-    fun updatePartitionsText(v: String) { partitionsText = v }
-    fun toggleListedPartition(name: String) {
-        selectedListedPartitions = if (name in selectedListedPartitions) selectedListedPartitions - name else selectedListedPartitions + name
-    }
-    fun clearListedSelection() { selectedListedPartitions = emptySet() }
-    fun selectAllListed() { selectedListedPartitions = listedPartitions.map { it.name }.toSet() }
-    fun clearOtaripperLog() { clearLog(_otaripperLog) }
-
-    fun pickLocalInputUri(uri: Uri) {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val file = FileUtil.resolveUriToFile(app, uri, File(app.cacheDir, "incoming"))
-                onMain {
-                    localInputPath = file.absolutePath
-                    localInputDisplay = file.absolutePath
-                    inputMode = "local"
-                    listedPartitions = emptyList()
-                    selectedListedPartitions = emptySet()
-                    appendLog(_otaripperLog, "Input selected: ${file.absolutePath}")
-                    listPartitions()
-                }
-            } catch (e: Throwable) {
-                onMain { uiMessage = s(R.string.msg_failed_open_file, e.message ?: "") }
-            }
-        }
-    }
-
-    private fun currentInput(): String? {
-        return if (inputMode == "url") inputUrl.trim().ifEmpty { null } else localInputPath
-    }
 
     private var jobActive = false
     private var jobStartedAt = 0L
@@ -390,993 +405,20 @@ class AppViewModel(internal val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun listPartitions() {
-        if (otaripperRunning) return
-        val input = currentInput() ?: run { uiMessage = s(R.string.msg_select_ota); return }
-        val cwd = workingFolder.takeIf { it.isNotBlank() }?.let { File(it) }?.takeIf { it.isDirectory }
-            ?: app.filesDir
-        otaripperRunning = true
-        extractProcess = null
-        listedPartitions = emptyList()
-        selectedListedPartitions = emptySet()
-        appendLog(_otaripperLog, "── Listing partitions: $input")
-        beginJob("Listing partitions") { cancelOtaripper() }
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val found = LinkedHashMap<String, PartitionItem>()
-                val nameRe = Regex("^[A-Za-z0-9_.-]+$")
-                val code = OtaripperRunner.run(
-                    context = app,
-                    args = listOf("--list", input),
-                    workingDir = cwd,
-                    onLine = { line ->
-                        appendLog(_otaripperLog, line)
-                        val clean = RootShell.sanitize(line).trim()
-                        if (clean.isNotEmpty()) {
-                            val tokens = clean.split(Regex("\\s+"))
-                            if (tokens.size >= 3 && (tokens.last() == "Full" || tokens.last() == "Incremental")) {
-                                val name = tokens.first()
-                                if (nameRe.matches(name)) {
-                                    val size = tokens.subList(1, tokens.size - 1).joinToString(" ")
-                                    found[name] = PartitionItem(name, size, tokens.last(), parseHumanBytes(size))
-                                }
-                            }
-                        }
-                    },
-                    registerProcess = { extractProcess = it }
-                )
-                appendLog(_otaripperLog, "[exit code $code]")
-                onMain {
-                    listedPartitions = found.values.toList()
-                    selectedListedPartitions = found.keys.toSet()
-                    otaripperRunning = false
-                    if (found.isNotEmpty()) {
-                        appendLog(_otaripperLog, "Loaded ${found.size} partition(s); all selected by default.")
-                    }
-                    refreshFreeSpace()
-                }
-            } catch (e: Throwable) {
-                appendLog(_otaripperLog, "ERROR: ${e.message}")
-                onMain { otaripperRunning = false }
-            } finally {
-                extractProcess = null
-                endJob()
-            }
-        }
-    }
-
-    fun extract() {
-        if (otaripperRunning) return
-        if (workingFolder.isBlank()) { uiMessage = s(R.string.msg_select_folder_first); return }
-        val wd = File(workingFolder)
-        if (!wd.exists() || !wd.isDirectory) { uiMessage = s(R.string.msg_folder_missing, workingFolder); return }
-        val input = currentInput() ?: run { uiMessage = s(R.string.msg_select_ota); return }
-        val threads = threadsText.trim().toIntOrNull() ?: 0
-        if (threadsText.isNotBlank() && (threads < 0 || threads > 256)) {
-            uiMessage = s(R.string.msg_threads_invalid); return
-        }
-        val args = ArrayList<String>()
-        args.add(input)
-        args.add("-o"); args.add(workingFolder)
-        args.add("-n")
-        val manual = partitionsText.trim()
-        if (manual.isEmpty() && listedPartitions.isNotEmpty() && selectedListedPartitions.isEmpty()) {
-            otaripperRunning = false
-            uiMessage = s(R.string.msg_select_at_least_one)
-            return
-        }
-        val parts = manual.takeIf { it.isNotEmpty() }
-            ?: selectedListedPartitions.takeIf { it.isNotEmpty() }?.joinToString(",")
-        if (manual.isEmpty() && listedPartitions.isNotEmpty()) {
-            val needed = listedPartitions.filter { it.name in selectedListedPartitions }.sumOf { it.bytes }
-            refreshFreeSpace()
-            if (needed > 0L && freeSpaceBytes > 0L && needed > freeSpaceBytes) {
-                otaripperRunning = false
-                uiMessage = s(R.string.msg_not_enough_space, workingFolder, formatBytes(needed), formatBytes(freeSpaceBytes))
-                return
-            }
-        }
-        if (parts != null) { args.add("-p"); args.add(parts) }
-        if (threads > 0) { args.add("-t"); args.add(threads.toString()) }
-        if (strictMode) args.add("--strict")
-        if (noVerify) args.add("--no-verify")
-        if (printHash) args.add("--print-hash")
-        if (sanityCheck) args.add("--sanity")
-        if (showStats) args.add("--stats")
-        val existingExtractDirs = wd.listFiles { f -> f.isDirectory && f.name.startsWith("extracted_") }
-            ?.map { it.name }?.toSet() ?: emptySet()
-        val expectedBytes = when {
-            manual.isNotEmpty() -> manual.split(',').sumOf { name ->
-                listedPartitions.firstOrNull { it.name == name.trim() }?.bytes ?: 0L
-            }
-            listedPartitions.isNotEmpty() -> listedPartitions
-                .filter { it.name in selectedListedPartitions }.sumOf { it.bytes }
-            else -> 0L
-        }
-        otaripperRunning = true
-        extractProcess = null
-        appendLog(_otaripperLog, "── Starting extraction")
-        appendLog(_otaripperLog, "> otaripper ${args.joinToString(" ")}")
-        beginJob("Extracting partitions") { cancelOtaripper() }
-        val progressRunning = AtomicBoolean(true)
-        val progressThread = Thread {
-            var lastText = ""
-            while (progressRunning.get()) {
-                try {
-                    val dirs = wd.listFiles { f -> f.isDirectory && f.name.startsWith("extracted_") }
-                        ?.toList().orEmpty()
-                    val target = dirs.filter { it.name !in existingExtractDirs }.maxByOrNull { it.lastModified() }
-                        ?: dirs.maxByOrNull { it.lastModified() }
-                    val done = if (target != null) dirSizeBytes(target) else 0L
-                    val pct = if (expectedBytes > 0L) {
-                        ((done * 100L) / expectedBytes).coerceIn(0L, 99L).toInt()
-                    } else null
-                    val text = if (expectedBytes > 0L) {
-                        s(R.string.notification_extracting_progress, formatBytes(done), formatBytes(expectedBytes), pct ?: 0)
-                    } else {
-                        s(R.string.notification_extracting_size, formatBytes(done))
-                    }
-                    if (text != lastText) {
-                        lastText = text
-                        JobForegroundService.update(app, s(R.string.notification_extracting), text, pct)
-                    }
-                    Thread.sleep(1500)
-                } catch (_: InterruptedException) {
-                    break
-                } catch (_: Throwable) {
-                    try { Thread.sleep(500) } catch (_: InterruptedException) { break }
-                }
-            }
-        }.also { it.start() }
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val code = OtaripperRunner.run(
-                    context = app,
-                    args = args,
-                    workingDir = wd,
-                    onLine = { line -> appendLog(_otaripperLog, line) },
-                    registerProcess = { extractProcess = it }
-                )
-                appendLog(_otaripperLog, "[exit code $code]")
-                onMain {
-                    otaripperRunning = false
-                    refreshFreeSpace()
-                    if (code == 0) {
-                        uiMessage = s(R.string.msg_extraction_ok)
-                        JobForegroundService.notifyExtractionSuccess(
-                            app,
-                            s(R.string.notification_extraction_success_title),
-                            s(R.string.notification_extraction_success_text)
-                        )
-                    } else {
-                        uiMessage = s(R.string.msg_extraction_failed, code)
-                    }
-                }
-            } catch (e: Throwable) {
-                appendLog(_otaripperLog, "ERROR: ${e.message}")
-                onMain { otaripperRunning = false; uiMessage = s(R.string.msg_extraction_error, e.message ?: "") }
-            } finally {
-                progressRunning.set(false)
-                progressThread.interrupt()
-                try { progressThread.join(1000) } catch (_: InterruptedException) {}
-                extractProcess = null
-                endJob()
-            }
-        }
-    }
-
-    fun cancelOtaripper() {
-        val p = extractProcess
-        if (p != null) {
-            appendLog(_otaripperLog, "Cancelling…")
-            try { p.destroy() } catch (_: Throwable) {}
-        }
-    }
-
-    fun cleanExtracted() {
-        if (otaripperRunning) return
-        if (workingFolder.isBlank()) { uiMessage = s(R.string.msg_select_folder_first); return }
-        val wd = File(workingFolder)
-        if (!wd.exists() || !wd.isDirectory) { uiMessage = s(R.string.msg_folder_missing_simple); return }
-        otaripperRunning = true
-        appendLog(_otaripperLog, "── Cleaning extracted_* folders in $workingFolder")
-        beginJob("Cleaning extracted folders")
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val code = OtaripperRunner.run(
-                    context = app,
-                    args = listOf("clean", "-o", workingFolder),
-                    workingDir = wd,
-                    feedStdin = "y\n",
-                    onLine = { line -> appendLog(_otaripperLog, line) }
-                )
-                appendLog(_otaripperLog, "[exit code $code]")
-                onMain { otaripperRunning = false; refreshFreeSpace() }
-            } catch (e: Throwable) {
-                appendLog(_otaripperLog, "ERROR: ${e.message}")
-                onMain { otaripperRunning = false }
-            } finally {
-                endJob()
-            }
-        }
-    }
-
-    // ---------- ARB Scan ----------
-    var arbInput by mutableStateOf("")
-        private set
-    var arbRunning by mutableStateOf(false)
-        private set
-    private var arbProcess: Process? = null
-    var deviceArbSummary by mutableStateOf<String?>(null)
-        private set
-    var deviceArbDetails by mutableStateOf<String?>(null)
-        private set
-    var deviceKernelArbDetected by mutableStateOf<Boolean?>(null)
-        private set
-    var deviceKernelArbEvidence by mutableStateOf<String?>(null)
-        private set
-
-    fun updateArbInput(v: String) { arbInput = v }
-    fun clearArbLog() { clearLog(_arbLog) }
-
-    fun pickArbInputUri(uri: Uri) {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val file = FileUtil.resolveUriToFile(app, uri, File(app.cacheDir, "incoming"))
-                onMain {
-                    arbInput = file.absolutePath
-                    appendLog(_arbLog, "Selected: ${file.absolutePath}")
-                }
-            } catch (e: Throwable) {
-                onMain { uiMessage = s(R.string.msg_failed_open_file, e.message ?: "") }
-            }
-        }
-    }
-
-    fun runArbScan() {
-        if (arbRunning) return
-        val input = arbInput.trim()
-        if (input.isEmpty()) { uiMessage = s(R.string.msg_select_arb_input); return }
-        val cwd = workingFolder.takeIf { it.isNotBlank() }?.let { File(it) }?.takeIf { it.isDirectory } ?: app.filesDir
-        arbRunning = true
-        arbProcess = null
-        appendLog(_arbLog, "── Running ARB scan: $input")
-        beginJob("Scanning ARB metadata") { cancelArbScan() }
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val code = OtaripperRunner.run(
-                    context = app,
-                    args = listOf("arbscan", "-n", input),
-                    workingDir = cwd,
-                    onLine = { line -> appendLog(_arbLog, line) },
-                    registerProcess = { arbProcess = it }
-                )
-                appendLog(_arbLog, "[exit code $code]")
-                onMain {
-                    arbRunning = false
-                    if (code == 0) uiMessage = s(R.string.msg_arb_ok) else uiMessage = s(R.string.msg_arb_failed, code)
-                }
-            } catch (e: Throwable) {
-                appendLog(_arbLog, "ERROR: ${e.message}")
-                onMain { arbRunning = false }
-            } finally {
-                arbProcess = null
-                endJob()
-            }
-        }
-    }
-
-    fun cancelArbScan() {
-        try { arbProcess?.destroy() } catch (_: Throwable) {}
-    }
-
-    fun scanDeviceArb() {
-        if (arbRunning) return
-        if (rootStatus != RootStatus.GRANTED) {
-            uiMessage = s(R.string.msg_device_arb_root)
-            return
-        }
-        arbRunning = true
-        arbProcess = null
-        deviceArbSummary = null
-        deviceArbDetails = null
-        deviceKernelArbDetected = null
-        deviceKernelArbEvidence = null
-        appendLog(_arbLog, "── Checking device ARB on active slot")
-        beginJob("Checking device ARB") { cancelArbScan() }
-        viewModelScope.launch(Dispatchers.IO) {
-            var tmp: File? = null
-            try {
-                val slotOut = RootShell.run("getprop ro.boot.slot_suffix", timeoutSeconds = 10, mountMaster = false).output
-                val slot = slotOut.lines().map { it.trim() }.firstOrNull { it.startsWith("_") }.orEmpty()
-                onMain { appendLog(_arbLog, "Active slot: ${slot.ifEmpty { "default" }}") }
-
-                // Read-only detection of Oppo/OnePlus kernel-level ARB (TrustZone/RPMB rollback).
-                // NEVER write to /sys/kernel/dload/update_arb: writing 1 advances the TZ rollback version.
-                onMain { appendLog(_arbLog, "Checking kernel-level ARB mechanism (read-only)…") }
-                val kernelEvidence = ArrayList<String>()
-                if (RootShell.run("test -e /sys/kernel/dload/update_arb", timeoutSeconds = 10).code == 0) {
-                    kernelEvidence.add("/sys/kernel/dload/update_arb")
-                }
-                val kallOut = RootShell.run(
-                    "grep -E -m2 '(qcom_scm_update_rollback_version|update_arb_store)' /proc/kallsyms 2>/dev/null",
-                    timeoutSeconds = 15
-                ).output
-                for (sym in listOf("qcom_scm_update_rollback_version", "update_arb_store")) {
-                    if (kallOut.contains(sym)) kernelEvidence.add(sym)
-                }
-                val kernelDetected = kernelEvidence.isNotEmpty()
-                val kernelEvidenceText = if (kernelDetected) kernelEvidence.joinToString(", ") else null
-                onMain {
-                    deviceKernelArbDetected = kernelDetected
-                    deviceKernelArbEvidence = kernelEvidenceText
-                    if (kernelDetected) {
-                        appendLog(_arbLog, "Kernel-level ARB detected: $kernelEvidenceText")
-                    } else {
-                        appendLog(_arbLog, "Kernel-level ARB not detected in current kernel.")
-                    }
-                }
-                val candidates = LinkedHashSet<String>()
-                if (slot.isNotEmpty()) {
-                    candidates.add("/dev/block/by-name/xbl_config$slot")
-                    candidates.add("/dev/block/by-name/xbl$slot")
-                }
-                candidates.add("/dev/block/by-name/xbl_config")
-                candidates.add("/dev/block/by-name/xbl")
-                var foundArb: String? = null
-                var foundDetails: String? = null
-                for (dev in candidates) {
-                    val exists = RootShell.run("test -e ${RootShell.shellQuote(dev)}", timeoutSeconds = 10).code == 0
-                    if (!exists) continue
-                    onMain { appendLog(_arbLog, "Reading $dev …") }
-                    val f = File(app.cacheDir, "device_arb_scan.img")
-                    tmp = f
-                    if (f.exists()) f.delete()
-                    val proc = RootShell.openBinaryRead(dev)
-                    val errBuf = StringBuilder()
-                    val errThread = Thread {
-                        try {
-                            proc.errorStream.bufferedReader().use { br ->
-                                var line: String?
-                                while (br.readLine().also { line = it } != null) errBuf.append(line).append('\n')
-                            }
-                        } catch (_: Throwable) {}
-                    }
-                    errThread.start()
-                    try {
-                        proc.inputStream.use { input ->
-                            f.outputStream().use { output -> input.copyTo(output) }
-                        }
-                    } catch (e: Throwable) {
-                        try { proc.destroyForcibly() } catch (_: Throwable) {}
-                        onMain { appendLog(_arbLog, "Failed reading $dev: ${e.message}") }
-                        try { f.delete() } catch (_: Throwable) {}
-                        tmp = null
-                        continue
-                    }
-                    val code = proc.waitFor()
-                    errThread.join(1000)
-                    if (code != 0 || f.length() == 0L) {
-                        onMain { appendLog(_arbLog, "Could not read $dev (exit $code): ${errBuf.toString().trim()}") }
-                        try { f.delete() } catch (_: Throwable) {}
-                        tmp = null
-                        continue
-                    }
-                    val outLines = ArrayList<String>()
-                    val rc = OtaripperRunner.run(
-                        context = app,
-                        args = listOf("arbscan", "-n", f.absolutePath),
-                        workingDir = app.cacheDir,
-                        onLine = { line ->
-                            synchronized(outLines) { outLines.add(line) }
-                            appendLog(_arbLog, line)
-                        },
-                        registerProcess = { arbProcess = it }
-                    )
-                    appendLog(_arbLog, "[arbscan exit $rc]")
-                    if (rc == 0) {
-                        val full = synchronized(outLines) { outLines.joinToString("\n") }
-                        val arb = Regex("ARB Index\\s*:\\s*(\\d+)").find(full)?.groupValues?.get(1)
-                        val major = Regex("Major Version\\s*:\\s*(\\d+)").find(full)?.groupValues?.get(1)
-                        val minor = Regex("Minor Version\\s*:\\s*(\\d+)").find(full)?.groupValues?.get(1)
-                        if (arb != null) {
-                            foundArb = arb
-                            foundDetails = s(R.string.arb_details, major ?: "?", minor ?: "?", dev.substringAfterLast('/'))
-                            try { f.delete() } catch (_: Throwable) {}
-                            tmp = null
-                            break
-                        }
-                    }
-                    try { f.delete() } catch (_: Throwable) {}
-                    tmp = null
-                }
-                val arb = foundArb
-                val det = foundDetails
-                onMain {
-                    if (arb != null) {
-                        deviceArbSummary = "ARB $arb"
-                        deviceArbDetails = det
-                        appendLog(_arbLog, "✔ Device ARB index: $arb (${det ?: ""})")
-                    } else {
-                        deviceArbSummary = null
-                        deviceArbDetails = null
-                        appendLog(_arbLog, "ARB metadata not found in this device's bootloader partitions.")
-                        uiMessage = s(R.string.msg_device_arb_not_found)
-                    }
-                    arbRunning = false
-                }
-            } catch (e: Throwable) {
-                appendLog(_arbLog, "ERROR: ${e.message}")
-                onMain { arbRunning = false; uiMessage = s(R.string.msg_device_arb_failed, e.message ?: "") }
-            } finally {
-                try { tmp?.delete() } catch (_: Throwable) {}
-                arbProcess = null
-                endJob()
-            }
-        }
-    }
-
-    // ---------- Kernel Flasher state ----------
-    var deviceDetails by mutableStateOf<DeviceDetails?>(null)
-        private set
-    var slotA by mutableStateOf<SlotDetails?>(null)
-        internal set
-    var slotB by mutableStateOf<SlotDetails?>(null)
-        internal set
-    var selectedSlotSuffix by mutableStateOf("")
-        private set
-    var backups by mutableStateOf<List<BackupInfo>>(emptyList())
-        private set
-    var autoBackupBeforeFlash by mutableStateOf(true)
-        private set
-    var flasherResult by mutableStateOf<String?>(null)
-    private var lastAk3File: File? = null
-    var lastAk3Name by mutableStateOf<String?>(null)
-        private set
-
     var rootKmi by mutableStateOf("")
         internal set
 
-    fun setAutoBackup(v: Boolean) { autoBackupBeforeFlash = v }
-
-    fun selectSlot(suffix: String) {
-        selectedSlotSuffix = suffix
-        if (rootStatus != RootStatus.GRANTED || flasherRefreshing || flasherRunning) return
-        val details = deviceDetails ?: return
-        val loaded = when (suffix) {
-            "_b" -> slotB
-            else -> slotA
-        }
-        if (loaded != null) return
-        flasherRefreshing = true
-        appendLog(_flasherLog, "Inspecting slot ${suffix.ifEmpty { "default" }}…")
-        viewModelScope.launch(Dispatchers.IO) {
-            val d = try { FlasherManager.refreshSlot(app, suffix, details.slotSuffix) } catch (e: Throwable) {
-                null
-            }
-            onMain {
-                if (d != null) {
-                    if (d.error != null) appendLog(_flasherLog, "Slot ${suffix.ifEmpty { "default" }}: ${d.error}")
-                    if (suffix == "_b") slotB = d else slotA = d
-                }
-                flasherRefreshing = false
-            }
-        }
-    }
-    fun clearFlasherLog() { clearLog(_flasherLog) }
-    fun clearFlasherResult() { flasherResult = null }
-
-    fun currentSlot(): SlotDetails? = when (selectedSlotSuffix) {
-        "_a" -> slotA
-        "_b" -> slotB
-        else -> slotA
-    }
-
-    private fun loadFlasherData() {
-        if (rootStatus != RootStatus.GRANTED) return
-        if (flasherRefreshing) return
-        flasherRefreshing = true
-        appendLog(_flasherLog, "Inspecting device and partitions…")
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                try {
-                    Helpers.ensurePrepared(app)
-                } catch (e: Throwable) {
-                    appendLog(_flasherLog, "Helper setup failed: ${e.message}")
-                    throw e
-                }
-                val details = FlasherManager.readDeviceDetails(app)
-                val kmi = try { RootPatcher.detectKmi() } catch (_: Throwable) { "" }
-                onMain {
-                    rootKmi = kmi
-                    refreshRootOnlineInfo()
-                }
-                val suffixes = if (details.isAb) listOf("_a", "_b") else listOf("")
-                val defaultSuffix = if (details.isAb) {
-                    if (details.slotSuffix == "_a") "_b" else "_a"
-                } else ""
-                val targetSuffix = if (selectedSlotSuffix in suffixes) selectedSlotSuffix else defaultSuffix
-                val selectedDetails = FlasherManager.refreshSlot(app, targetSuffix, details.slotSuffix)
-                if (selectedDetails.error != null) {
-                    appendLog(_flasherLog, "Slot ${targetSuffix.ifEmpty { "default" }}: ${selectedDetails.error}")
-                }
-                val bk = if (workingFolder.isNotBlank()) {
-                    try { FlasherManager.listBackups(workingFolder) } catch (_: Throwable) { emptyList() }
-                } else emptyList()
-                onMain {
-                    deviceDetails = details
-                    selectedSlotSuffix = targetSuffix
-                    if (targetSuffix == "_b") {
-                        slotA = null
-                        slotB = selectedDetails
-                    } else {
-                        slotA = selectedDetails
-                        slotB = null
-                    }
-                    backups = bk
-                    flasherRefreshing = false
-                    appendLog(_flasherLog, "Device info refreshed.")
-                }
-            } catch (e: Throwable) {
-                appendLog(_flasherLog, "Refresh error: ${e.message}")
-                onMain { flasherRefreshing = false }
-            }
-        }
-    }
-
-    fun refreshFlasher() {
-        if (rootStatus != RootStatus.GRANTED) { refreshRoot(); return }
-        loadFlasherData()
-    }
-
-    internal fun refreshBackupsOnly() {
-        if (workingFolder.isBlank()) { onMain { backups = emptyList() }; return }
-        viewModelScope.launch(Dispatchers.IO) {
-            val bk = try { FlasherManager.listBackups(workingFolder) } catch (_: Throwable) { emptyList() }
-            onMain { backups = bk }
-        }
-    }
-
-    private fun loadBackupsOnly() = refreshBackupsOnly()
-
-    internal fun requireRoot(): Boolean {
-        if (rootStatus != RootStatus.GRANTED) {
-            appendLog(_flasherLog, "Root access required.")
-            uiMessage = s(R.string.msg_root_required_flasher)
-            return false
-        }
-        return true
-    }
-
-    private fun runFlasherJob(title: String, block: () -> String?) {
-        if (flasherRunning) { uiMessage = s(R.string.msg_another_flasher_job); return }
-        if (!requireRoot()) return
-        flasherRunning = true
-        flasherResult = null
-        appendLog(_flasherLog, "── $title")
-        beginJob(title)
-        viewModelScope.launch(Dispatchers.IO) {
-            var result: String? = null
-            try {
-                result = block()
-            } catch (e: Throwable) {
-                appendLog(_flasherLog, "ERROR: ${e.message}")
-                result = s(R.string.msg_flash_failed, e.message ?: "")
-            } finally {
-                val finalResult = result
-                onMain {
-                    flasherRunning = false
-                    if (finalResult != null) flasherResult = finalResult
-                }
-                endJob()
-            }
-        }
-    }
-
-    private fun autoBackupParts(parts: Set<String>, slot: SlotDetails): Boolean {
-        if (!autoBackupBeforeFlash) return true
-        if (workingFolder.isBlank()) {
-            appendLog(_flasherLog, "Working folder not set; skipping auto-backup.")
-            return true
-        }
-        val available = slot.availablePartitions.map { it.name }.toSet()
-        val toBackup = parts.filter { it in available }.toSet()
-        if (toBackup.isEmpty()) return true
-        appendLog(_flasherLog, "Auto-backup before flash: ${toBackup.joinToString(", ")}")
-        FlasherManager.createBackup(
-            app, workingFolder, slot, toBackup,
-            log = { appendLog(_flasherLog, it) },
-            onProgress = null
-        )
-        refreshBackupsOnly()
-        return true
-    }
-
-    fun flashAk3Uri(uri: Uri, useMkbootfs: Boolean) {
-        if (!requireRoot()) return
-        if (flasherRunning) { uiMessage = s(R.string.msg_another_flasher_job); return }
-        viewModelScope.launch(Dispatchers.IO) {
-            var file: File? = null
-            var temp = false
-            try {
-                file = FileUtil.resolveUriToFile(app, uri, File(app.cacheDir, "incoming"))
-                temp = file.absolutePath.startsWith(app.cacheDir.absolutePath + File.separator)
-                val f = file
-                onMain { lastAk3Name = f.name }
-                runFlasherJobOnCurrentThread("Flashing AK3 zip ${f.name}", f, temp, useMkbootfs)
-            } catch (e: Throwable) {
-                onMain { uiMessage = s(R.string.msg_open_ak3_failed, e.message ?: "") }
-            }
-        }
-    }
-
-    private fun runFlasherJobOnCurrentThread(title: String, zip: File, temp: Boolean, useMkbootfs: Boolean) {
-        val slot = currentSlot()
-        val details = deviceDetails
-        if (slot == null || details == null) { uiMessage = s(R.string.msg_device_info_not_ready); return }
-        flasherRunning = true
-        flasherResult = null
-        appendLog(_flasherLog, "── $title")
-        beginJob(title)
-        var result: String? = null
-        try {
-            lastAk3File = zip
-            val parts = setOf("boot", "dtbo", "init_boot", "recovery", "vbmeta", "vendor_boot", "vendor_kernel_boot")
-            if (autoBackupBeforeFlash) autoBackupParts(parts, slot)
-            val ok = FlasherManager.flashAk3(
-                context = app,
-                workingFolder = workingFolder.takeIf { it.isNotBlank() },
-                zip = zip,
-                slotSuffix = selectedSlotSuffix,
-                activeSuffix = details.slotSuffix,
-                useMkbootfs = useMkbootfs,
-                log = { appendLog(_flasherLog, it) },
-                autoBackup = false,
-                slot = slot,
-            )
-            if (ok) {
-                result = if (selectedSlotSuffix != details.slotSuffix && details.isAb) {
-                    s(R.string.msg_ak3_inactive, selectedSlotSuffix)
-                } else s(R.string.msg_ak3_ok)
-            } else result = s(R.string.msg_ak3_failed)
-            if (ok) {
-                appendLog(_flasherLog, "Refreshing slot info…")
-                val refreshed = FlasherManager.refreshSlot(app, selectedSlotSuffix, details.slotSuffix)
-                onMain {
-                    if (selectedSlotSuffix == "_b") slotB = refreshed else slotA = refreshed
-                }
-            }
-        } catch (e: Throwable) {
-            appendLog(_flasherLog, "ERROR: ${e.message}")
-            result = s(R.string.msg_flash_failed, e.message ?: "")
-        } finally {
-            if (temp) try { zip.delete() } catch (_: Throwable) {}
-            val finalResult = result
-            onMain {
-                flasherRunning = false
-                if (finalResult != null) flasherResult = finalResult
-            }
-            endJob()
-        }
-    }
-
-    fun flashAk3FromBackup(backup: BackupInfo) {
-        if (workingFolder.isBlank()) { uiMessage = s(R.string.msg_select_folder_first); return }
-        val file = File("$workingFolder/KernelFlasher/backups/${backup.name}/${backup.filename ?: "ak3.zip"}")
-        if (!file.exists()) { uiMessage = s(R.string.msg_backup_ak3_missing); return }
-        runFlasherJob("Flashing AK3 zip from backup ${backup.name}") {
-            val slot = currentSlot() ?: throw IllegalStateException("Slot info not ready")
-            val details = deviceDetails ?: throw IllegalStateException("Device info not ready")
-            lastAk3File = file
-            onMain { lastAk3Name = file.name }
-            val ok = FlasherManager.flashAk3(
-                app, workingFolder, file, selectedSlotSuffix, details.slotSuffix, false,
-                { appendLog(_flasherLog, it) }, null, false, slot
-            )
-            if (ok) s(R.string.msg_ak3_ok) else s(R.string.msg_ak3_failed)
-        }
-    }
-
-    fun saveLastAk3AsBackup() {
-        val f = lastAk3File
-        if (f == null || !f.exists()) { uiMessage = s(R.string.msg_no_ak3_session); return }
-        if (workingFolder.isBlank()) { uiMessage = s(R.string.msg_select_folder_first); return }
-        runFlasherJob("Saving AK3 zip as backup") {
-            val slot = currentSlot() ?: throw IllegalStateException("Slot info not ready")
-            FlasherManager.backupAk3Zip(app, workingFolder, slot, f) { appendLog(_flasherLog, it) }
-            refreshBackupsOnly()
-            s(R.string.msg_ak3_backup_saved)
-        }
-    }
-
-    fun flashImageUri(partition: String, uri: Uri) {
-        if (!requireRoot()) return
-        if (flasherRunning) { uiMessage = s(R.string.msg_another_flasher_job); return }
-        viewModelScope.launch(Dispatchers.IO) {
-            var file: File? = null
-            var temp = false
-            try {
-                file = FileUtil.resolveUriToFile(app, uri, File(app.cacheDir, "incoming"))
-                temp = file.absolutePath.startsWith(app.cacheDir.absolutePath + File.separator)
-                val f = file
-                val slot = currentSlot()
-                val details = deviceDetails
-                if (slot == null || details == null) { onMain { uiMessage = s(R.string.msg_device_info_not_ready_simple) }; return@launch }
-                flasherRunning = true
-                flasherResult = null
-                appendLog(_flasherLog, "── Flashing $partition to slot ${selectedSlotSuffix.ifEmpty { "default" }} (${f.name})")
-                beginJob("Flashing $partition")
-                var result: String? = null
-                try {
-                    if (autoBackupBeforeFlash) autoBackupParts(setOf(partition), slot)
-                    val hash = FlasherManager.flashImageFile(
-                        app, f, partition, selectedSlotSuffix,
-                        log = { appendLog(_flasherLog, it) },
-                        onProgress = null
-                    )
-                    appendLog(_flasherLog, "Flash complete (SHA-256 $hash).")
-                    result = s(R.string.msg_part_flashed, partition, if (selectedSlotSuffix.isEmpty()) s(R.string.default_lower) else selectedSlotSuffix)
-                    if (selectedSlotSuffix != details.slotSuffix && details.isAb) {
-                        result = s(R.string.msg_part_flashed_inactive, partition, selectedSlotSuffix)
-                    }
-                } catch (e: Throwable) {
-                    appendLog(_flasherLog, "ERROR: ${e.message}")
-                    result = s(R.string.msg_flash_failed, e.message ?: "")
-                } finally {
-                    if (temp) try { f.delete() } catch (_: Throwable) {}
-                    val finalResult = result
-                    onMain {
-                        flasherRunning = false
-                        if (finalResult != null) flasherResult = finalResult
-                    }
-                    endJob()
-                }
-            } catch (e: Throwable) {
-                onMain { uiMessage = s(R.string.msg_open_image_failed, e.message ?: "") }
-            }
-        }
-    }
-
-    fun flashKsuDriverUri(uri: Uri) {
-        if (!requireRoot()) return
-        if (flasherRunning) { uiMessage = s(R.string.msg_another_flasher_job); return }
-        viewModelScope.launch(Dispatchers.IO) {
-            var file: File? = null
-            var temp = false
-            try {
-                file = FileUtil.resolveUriToFile(app, uri, File(app.cacheDir, "incoming"))
-                temp = file.absolutePath.startsWith(app.cacheDir.absolutePath + File.separator)
-                val f = file
-                val slot = currentSlot() ?: run { onMain { uiMessage = s(R.string.msg_device_info_not_ready_simple) }; return@launch }
-                val details = deviceDetails ?: run { onMain { uiMessage = s(R.string.msg_device_info_not_ready_simple) }; return@launch }
-                flasherRunning = true
-                flasherResult = null
-                appendLog(_flasherLog, "── Flashing KernelSU LKM driver ${f.name}")
-                beginJob("Patching boot with KernelSU")
-                var result: String? = null
-                try {
-                    val ok = FlasherManager.flashKsuDriver(
-                        app, workingFolder.takeIf { it.isNotBlank() }, f, slot, details.slotSuffix,
-                        { appendLog(_flasherLog, it) }
-                    )
-                    result = if (ok) s(R.string.msg_ksu_ok) else s(R.string.msg_ksu_failed)
-                } catch (e: Throwable) {
-                    appendLog(_flasherLog, "ERROR: ${e.message}")
-                    result = s(R.string.msg_flash_failed, e.message ?: "")
-                } finally {
-                    if (temp) try { f.delete() } catch (_: Throwable) {}
-                    val finalResult = result
-                    onMain {
-                        flasherRunning = false
-                        if (finalResult != null) flasherResult = finalResult
-                    }
-                    endJob()
-                }
-            } catch (e: Throwable) {
-                onMain { uiMessage = s(R.string.msg_open_driver_failed, e.message ?: "") }
-            }
-        }
-    }
-
-
-    fun backupSelected(partitions: Set<String>) {
-        if (workingFolder.isBlank()) { uiMessage = s(R.string.msg_select_folder_first); return }
-        if (partitions.isEmpty()) { uiMessage = s(R.string.msg_select_partition); return }
-        runFlasherJob("Backing up selected partitions") {
-            val slot = currentSlot() ?: throw IllegalStateException("Slot info not ready")
-            val info = FlasherManager.createBackup(
-                app, workingFolder, slot, partitions,
-                log = { appendLog(_flasherLog, it) },
-                onProgress = null
-            )
-            refreshBackupsOnly()
-            s(R.string.msg_backup_saved, info.name)
-        }
-    }
-
-    fun restoreBackup(backup: BackupInfo, partitions: Set<String>) {
-        if (workingFolder.isBlank()) { uiMessage = s(R.string.msg_select_folder_first); return }
-        if (partitions.isEmpty()) { uiMessage = s(R.string.msg_select_partition_restore); return }
-        runFlasherJob("Restoring backup ${backup.name}") {
-            val details = deviceDetails ?: throw IllegalStateException("Device info not ready")
-            FlasherManager.restoreBackup(
-                app, workingFolder, backup, selectedSlotSuffix, partitions,
-                log = { appendLog(_flasherLog, it) },
-                onProgress = null
-            )
-            val refreshed = FlasherManager.refreshSlot(app, selectedSlotSuffix, details.slotSuffix)
-            onMain { if (selectedSlotSuffix == "_b") slotB = refreshed else slotA = refreshed }
-            s(R.string.msg_backup_restored, backup.name)
-        }
-    }
-
-    fun deleteBackup(backup: BackupInfo) {
-        if (workingFolder.isBlank()) return
-        if (flasherRunning) return
-        runFlasherJob("Deleting backup ${backup.name}") {
-            FlasherManager.deleteBackup(workingFolder, backup)
-            refreshBackupsOnly()
-            s(R.string.msg_backup_deleted, backup.name)
-        }
-    }
-
-    fun vendorDlkmAction(action: String) {
-        runFlasherJob("Vendor DLKM: $action") {
-            val details = deviceDetails ?: throw IllegalStateException("Device info not ready")
-            FlasherManager.vendorDlkmAction(app, selectedSlotSuffix, action) { appendLog(_flasherLog, it) }
-            val refreshed = FlasherManager.refreshSlot(app, selectedSlotSuffix, details.slotSuffix)
-            onMain { if (selectedSlotSuffix == "_b") slotB = refreshed else slotA = refreshed }
-            "vendor_dlkm $action done."
-        }
-    }
-
-    fun switchActiveSlot() {
-        val details = deviceDetails ?: return
-        if (!details.isAb) { uiMessage = s(R.string.msg_not_ab); return }
-        val target = if (details.slotSuffix == "_a") "b" else "a"
-        runFlasherJob("Switching active slot to $target") {
-            val ok = FlasherManager.switchSlot(app, target) { appendLog(_flasherLog, it) }
-            if (ok) s(R.string.msg_slot_switched, target) else s(R.string.msg_slot_switch_failed)
-        }
-    }
-
-    fun saveToolLog(tool: String) {
-        if (workingFolder.isBlank()) { uiMessage = s(R.string.msg_select_folder_first); return }
-        runFlasherJob("Saving $tool log") {
-            val path = when (tool) {
-                "dmesg" -> FlasherManager.saveDmesg(workingFolder) { appendLog(_flasherLog, it) }
-                "logcat" -> FlasherManager.saveLogcat(workingFolder) { appendLog(_flasherLog, it) }
-                "ramoops" -> FlasherManager.saveRamoops(workingFolder) { appendLog(_flasherLog, it) }
-                else -> throw IllegalArgumentException("Unknown log type")
-            }
-            s(R.string.msg_log_saved, path)
-        }
-    }
-
-    fun saveFlasherLog() {
-        if (workingFolder.isBlank()) { uiMessage = s(R.string.msg_select_folder_first); return }
-        try {
-            val path = FlasherManager.saveTextLog(workingFolder, "flasher-log", _flasherLog.joinToString("\n"))
-            appendLog(_flasherLog, "Log saved to $path")
-            uiMessage = s(R.string.msg_log_saved_plain, path)
-        } catch (e: Throwable) {
-            uiMessage = s(R.string.msg_save_log_failed, e.message ?: "")
-        }
-    }
-
-    fun saveExtractorLog() {
-        if (workingFolder.isBlank()) { uiMessage = s(R.string.msg_select_folder_first); return }
-        try {
-            val path = FlasherManager.saveTextLog(workingFolder, "otaripper-log", _otaripperLog.joinToString("\n"))
-            uiMessage = s(R.string.msg_log_saved_plain, path)
-        } catch (e: Throwable) {
-            uiMessage = s(R.string.msg_save_log_failed, e.message ?: "")
-        }
-    }
-
-    fun reboot(destination: String) {
-        if (!requireRoot()) return
-        appendLog(_flasherLog, "Rebooting to ${if (destination == "system") "system" else destination}…")
-        FlasherManager.reboot(destination)
-        flasherResult = s(R.string.msg_reboot_requested, LocaleHelper.wrap(app).getString(rebootDestRes(destination)))
-    }
-
-    // ---------- Updates state ----------
-    private val _updateLog = mutableStateListOf<String>()
+    internal val _updateLog = mutableStateListOf<String>()
     val updateLog: List<String> get() = _updateLog
-    var updateRunning by mutableStateOf(false)
-        private set
-    var helperStatus by mutableStateOf("")
-        private set
-    var apkUpdateSource by mutableStateOf(prefs.getString("apk_update_source", "").orEmpty())
-        private set
+    internal val updates = UpdatesController(this, app, prefs)
+    val updateRunning: Boolean get() = updates.updateRunning
+    val helperStatus: String get() = updates.helperStatus
+    val apkUpdateSource: String get() = updates.apkUpdateSource
+    fun clearUpdateLog() = updates.clearUpdateLog()
+    fun updateApkSource(v: String) = updates.updateApkSource(v)
+    fun refreshUpdateInfo() = updates.refreshUpdateInfo()
+    fun restoreBundledHelpers() = updates.restoreBundledHelpers()
+    fun updateKernelFlasherHelpers() = updates.updateKernelFlasherHelpers()
+    fun downloadAndInstallApkUpdate() = updates.downloadAndInstallApkUpdate()
 
-    fun clearUpdateLog() { clearLog(_updateLog) }
-    fun updateApkSource(v: String) {
-        apkUpdateSource = v
-        prefs.edit().putString("apk_update_source", v).apply()
-    }
-
-    fun refreshUpdateInfo() {
-        helperStatus = UpdateManager.helperStatus(app)
-    }
-
-    fun restoreBundledHelpers() {
-        if (updateRunning) return
-        try {
-            UpdateManager.restoreBundledHelpers(app)
-            refreshUpdateInfo()
-            appendLog(_updateLog, "Restored bundled KernelFlasher helpers.")
-            uiMessage = s(R.string.msg_bundled_restored)
-        } catch (e: Throwable) {
-            uiMessage = s(R.string.msg_restore_helpers_failed, e.message ?: "")
-        }
-    }
-
-    fun updateKernelFlasherHelpers() {
-        if (updateRunning) { uiMessage = s(R.string.msg_update_running); return }
-        updateRunning = true
-        appendLog(_updateLog, "── Updating KernelFlasher helpers")
-        beginJob("Updating KernelFlasher helpers")
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val msg = UpdateManager.updateHelpers(
-                    app,
-                    log = { appendLog(_updateLog, it) }
-                )
-                refreshUpdateInfo()
-                appendLog(_updateLog, msg)
-                onMain { updateRunning = false; uiMessage = msg }
-            } catch (e: Throwable) {
-                appendLog(_updateLog, "ERROR: ${e.message}")
-                onMain { updateRunning = false; uiMessage = s(R.string.msg_helper_update_failed, e.message ?: "") }
-            } finally {
-                endJob()
-            }
-        }
-    }
-
-    fun downloadAndInstallApkUpdate() {
-        if (updateRunning) { uiMessage = s(R.string.msg_update_running); return }
-        if (apkUpdateSource.isBlank()) {
-            uiMessage = s(R.string.msg_enter_source)
-            return
-        }
-        updateRunning = true
-        var lastProgressLog = 0L
-        appendLog(_updateLog, "── Checking APK update: ${apkUpdateSource.trim()}")
-        beginJob("Downloading Ripp-N-Flash update")
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val (file, label) = UpdateManager.downloadApkUpdate(
-                    app,
-                    apkUpdateSource,
-                    log = { appendLog(_updateLog, it) },
-                    onProgress = { done, total ->
-                        val mb = done / (1024 * 1024)
-                        if (mb != lastProgressLog) {
-                            lastProgressLog = mb
-                            if (total > 0) appendLog(_updateLog, "Downloaded $mb / ${total / (1024 * 1024)} MiB")
-                            else appendLog(_updateLog, "Downloaded $mb MiB")
-                        }
-                    }
-                )
-                appendLog(_updateLog, "Saved update to ${file.absolutePath} ($label)")
-                val started = UpdateManager.installApk(app, file)
-                onMain {
-                    updateRunning = false
-                    if (started) {
-                        uiMessage = s(R.string.msg_update_ready, label)
-                    } else {
-                        uiMessage = s(R.string.msg_allow_unknown_sources)
-                    }
-                }
-            } catch (e: Throwable) {
-                appendLog(_updateLog, "ERROR: ${e.message}")
-                onMain { updateRunning = false; uiMessage = s(R.string.msg_update_failed, e.message ?: "") }
-            } finally {
-                endJob()
-            }
-        }
-    }
 }

@@ -70,7 +70,7 @@ object UpdateManager {
                 md.update(buf, 0, n)
             }
         }
-        return md.digest().joinToString("") { "%02x".format(it) }
+        return bytesToHex(md.digest())
     }
 
     private fun httpGetString(url: String): String {

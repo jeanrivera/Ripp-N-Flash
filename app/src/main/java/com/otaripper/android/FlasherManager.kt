@@ -440,7 +440,7 @@ object FlasherManager {
                 md.update(buf, 0, n)
             }
         }
-        return md.digest().joinToString("") { "%02x".format(it) }
+        return bytesToHex(md.digest())
     }
 
     private fun backupBlockDeviceToFile(
@@ -490,7 +490,7 @@ object FlasherManager {
             dest.delete()
             throw IllegalStateException("Failed reading $device (exit $code): ${errBuf.toString().trim()}")
         }
-        return md.digest().joinToString("") { "%02x".format(it) }
+        return bytesToHex(md.digest())
     }
 
     private fun timestamp(): String =
@@ -703,7 +703,7 @@ object FlasherManager {
             throw IllegalStateException("Failed writing $blockDevice (exit $code): $tail")
         }
         RootShell.run("sync", timeoutSeconds = 60)
-        val hash = md.digest().joinToString("") { "%02x".format(it) }
+        val hash = bytesToHex(md.digest())
         log("Write complete. SHA-256: $hash")
         return hash
     }

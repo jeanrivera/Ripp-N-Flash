@@ -65,6 +65,6 @@ class ImageInspectorTest {
         assertEquals("lz4_legacy", ImageInspector.detectCompression(byteArrayOf(0x02, 0x21, 0x4c, 0x18)))
         assertEquals("gzip", ImageInspector.detectCompression(byteArrayOf(0x1f, 0x8b.toByte())))
         val banner = "Linux version 6.1.174-gabc (builder@host) #1 SMP PREEMPT".toByteArray()
-        assertEquals("6.1.174-gabc #1 SMP PREEMPT", ImageInspector.extractKernelVersionBanner(banner))
+        assertEquals("6.1.174-gabc", ImageInspector.extractKernelVersionBanner(banner))
     }
 }

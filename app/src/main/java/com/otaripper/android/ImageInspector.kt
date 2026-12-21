@@ -94,9 +94,8 @@ object ImageInspector {
         }
         val line = sb.toString().trim()
         if (line.length < 20) return null
-        return line.removePrefix("Linux version ")
-            .replace(Regex("\\(.+\\)"), "")
-            .replace(Regex("\\s+"), " ")
-            .trim()
+        val version = line.removePrefix("Linux version ").trim()
+        if (version.length < 4) return null
+        return version.substringBefore(" (").substringBefore("(").substringBefore(" #").trim()
     }
 }

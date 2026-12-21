@@ -83,3 +83,35 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
+
+// ---------------------------------------------------------------------------
+// Opt-in: refresh the bundled otaripper binary at build time.
+//
+// The repo commits the official otaripper release binary at
+// app/src/main/jniLibs/arm64-v8a/libotaripper.so, so normal builds work
+// offline and are reproducible. To fetch the latest (or a pinned) official
+// release from GitHub as part of the build instead, pass:
+//
+//   ./gradlew assembleDebug -PfetchOtaripper=latest
+//   ./gradlew assembleDebug -PfetchOtaripper=3.8.0
+//
+// Requires bash + curl + unzip + sha256sum on the build machine (same deps
+// as ./fetch-otaripper.sh). Note: this rewrites a tracked file — commit the
+// updated libotaripper.so afterwards if you want to keep it.
+// ---------------------------------------------------------------------------
+val fetchOtaripperArg = providers.gradleProperty("fetchOtaripper").orNull?.trim()
+
+if (fetchOtaripperArg != null) {
+    val fetchOtaripper by tasks.registering(Exec::class) {
+        description = "Fetches the official otaripper Android ARM64 binary via fetch-otaripper.sh"
+        group = "otaripper"
+        val script = rootProject.file("fetch-otaripper.sh").absolutePath
+        val useLatest = fetchOtaripperArg.isEmpty() || fetchOtaripperArg.equals("latest", ignoreCase = true)
+        if (useLatest) {
+            commandLine("bash", script)
+        } else {
+            commandLine("bash", script, fetchOtaripperArg)
+        }
+    }
+    tasks.named("preBuild") { dependsOn(fetchOtaripper) }
+}

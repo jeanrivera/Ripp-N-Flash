@@ -1,7 +1,6 @@
 .gradle/
 build/
 app/build/
-target-rust/
 local.properties
 *.iml
 .idea/

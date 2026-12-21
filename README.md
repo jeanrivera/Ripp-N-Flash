@@ -75,13 +75,19 @@ On Magisk/APatch, approve the root prompt. Without root, the Extractor and ARB S
 ## Build
 
 Requirements:
-- Android SDK platform 36, build-tools 36.x/37.x, NDK r28c (`~/Android/Sdk/ndk/android-ndk-r28c`)
+- Android SDK platform 36, build-tools 36.x/37.x
 - JDK 21
-- Rust with `aarch64-linux-android` target
 
 ```bash
-# Rebuild bundled otaripper Rust binary (optional; prebuilt binary is already in jniLibs)
-./build-rust.sh
+# Optional: refresh the bundled otaripper binary from the official
+# checksum-verified GitHub Release. Defaults to the LATEST release;
+# pass a version (e.g. 3.7.0) to pin. The source is NOT vendored here —
+# it lives at github.com/syedinsaf/otaripper.
+./fetch-otaripper.sh
+
+# Or refresh it as part of a Gradle build (opt-in; rewrites the tracked .so):
+./gradlew assembleDebug -PfetchOtaripper=latest
+./gradlew assembleDebug -PfetchOtaripper=3.8.0   # pin a version
 
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk
 export ANDROID_HOME=~/Android/Sdk
@@ -93,7 +99,7 @@ Release signing uses a local keystore at `keystore/ripp-n-flash.jks` (alias `rip
 
 ## Architecture
 - **UI:** Kotlin + Jetpack Compose (Material 3), themes, fonts, SAF folder picker, `MANAGE_EXTERNAL_STORAGE` for real filesystem paths, foreground service, FileProvider for APK updates.
-- **Core extractor/ARB:** upstream otaripper 3.7.0 compiled for `aarch64-linux-android` as `libotaripper.so` in `jniLibs`, executed from the app's native library directory (root-free and not blocked by Android 10+ W^X).
+- **Core extractor/ARB:** otaripper 3.7.0 ARM64 binary shipped as `libotaripper.so` in `jniLibs` (official CI release build — refresh with `./fetch-otaripper.sh`), executed from the app's native library directory (root-free and not blocked by Android 10+ W^X).
 - **Flasher:** Kotlin orchestration of root commands via `su` using bundled helper binaries/scripts from the KernelFlasher fork; root detection and operation gating in `RootShell` / `AppViewModel` / `FlasherManager`.
 - **Root Patch:** `RootPatcher.kt` handles live GitHub release/CI artifact resolution, manager APK downloads, image probing/KMI detection, and patching via downloaded `ksud`, Magisk `boot_patch.sh`, or APatch `boot_patch.sh`; `AppViewModel` exposes root-gated state and actions.
 - **Notifications:** `JobForegroundService` provides a throttled live-progress foreground notification and a separate dismissible extraction-success notification (`AUTO_CANCEL`, remains until user dismissal).

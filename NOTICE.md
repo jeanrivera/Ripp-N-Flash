@@ -7,9 +7,9 @@
 This app bundles or is derived from the following open-source projects:
 
 - **otaripper** v3.7.0 — Copyright Syed Insaf — Apache License 2.0
-  https://github.com/syedinsaf/otaripper (source in `rust/`, full license in `rust/LICENSE`)
+  https://github.com/syedinsaf/otaripper (official release binary bundled; full license in `app/src/main/assets/licenses/otaripper-LICENSE.txt`)
 - **KernelFlasher** v1.6.0 — Copyright (c) 2022 capntrips — MIT License
-  https://github.com/fatalcoder524/KernelFlasher (license in `rust/KernelFlasher-LICENSE.txt`)
+  https://github.com/fatalcoder524/KernelFlasher (license in `app/src/main/assets/licenses/KernelFlasher-LICENSE.txt`)
   Bundled helper binaries and scripts originate from KernelFlasher:
   `magiskboot`, `busybox`, `httools_static`, `lptools_static`, `bootctl`, `mkbootfs`, `ksuinit`,
   `flash_ak3.sh`, `flash_ak3_mkbootfs.sh`.

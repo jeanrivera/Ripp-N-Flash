@@ -385,4 +385,5 @@
     <string name="notification_extraction_success_title">抽出成功</string>
     <string name="notification_extraction_success_text">OTA の抽出が完了しました。タップして Ripp-N-Flash を開きます。</string>
     <string name="root_vendor_boot_note">vendor boot イメージを検出しました。デバイスに合わせて vendor_boot または vendor_kernel_boot を選択してください。</string>
+    <string name="extractor_log_title">抽出ログ</string>
 </resources>

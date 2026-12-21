@@ -385,4 +385,5 @@
     <string name="notification_extraction_success_title">निष्कर्षण सफल</string>
     <string name="notification_extraction_success_text">OTA निष्कर्षण सफलतापूर्वक पूरा हुआ। Ripp-N-Flash खोलने के लिए टैप करें।</string>
     <string name="root_vendor_boot_note">vendor boot इमेज मिली। अपने डिवाइस के अनुसार vendor_boot या vendor_kernel_boot चुनें।</string>
+    <string name="extractor_log_title">निष्कर्षण लॉग</string>
 </resources>

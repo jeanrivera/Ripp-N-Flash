@@ -905,6 +905,7 @@ object RootPatcher {
             log,
             onProgress,
             { isValidZip(it) },
+            accept = "application/vnd.github+json",
         )
     }
 
@@ -1205,9 +1206,14 @@ object RootPatcher {
         return PreparedKsu(ksudFile, module, ksuinit, label)
     }
 
-    private fun isKsudArtifact(name: String): Boolean =
-        name == "ksud-aarch64-linux-android" ||
-            (name.contains("ksud", ignoreCase = true) && name.contains("aarch64", ignoreCase = true) && !name.contains("x86"))
+    internal fun isKsudArtifact(name: String): Boolean {
+        if (!name.contains("ksud", ignoreCase = true) || !name.contains("aarch64", ignoreCase = true)) return false
+        if (name.contains("x86", ignoreCase = true) || name.contains("riscv", ignoreCase = true) ||
+            name.contains("apple", ignoreCase = true) || name.contains("darwin", ignoreCase = true) ||
+            name.contains("windows", ignoreCase = true) || name.contains("musl", ignoreCase = true)
+        ) return false
+        return name.contains("android", ignoreCase = true) || name == "ksud-aarch64"
+    }
 
     private fun isLkmArtifact(name: String, kmi: String): Boolean {
         if (!name.contains(kmi)) return false

@@ -1,6 +1,8 @@
 package com.otaripper.android
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UtilityTest {
@@ -66,5 +68,17 @@ class ImageInspectorTest {
         assertEquals("gzip", ImageInspector.detectCompression(byteArrayOf(0x1f, 0x8b.toByte())))
         val banner = "Linux version 6.1.174-gabc (builder@host) #1 SMP PREEMPT".toByteArray()
         assertEquals("6.1.174-gabc", ImageInspector.extractKernelVersionBanner(banner))
+    }
+}
+
+class RootPatcherArtifactTest {
+    @Test
+    fun selectsOnlyAndroidAarch64KsudArtifacts() {
+        assertTrue(RootPatcher.isKsudArtifact("ksud-aarch64-linux-android"))
+        assertTrue(RootPatcher.isKsudArtifact("ksud-aarch64"))
+        assertFalse(RootPatcher.isKsudArtifact("ksud-aarch64-apple-darwin"))
+        assertFalse(RootPatcher.isKsudArtifact("ksud-aarch64-unknown-linux-musl"))
+        assertFalse(RootPatcher.isKsudArtifact("ksud-x86_64-linux-android"))
+        assertFalse(RootPatcher.isKsudArtifact("ksud-riscv64-linux-android"))
     }
 }

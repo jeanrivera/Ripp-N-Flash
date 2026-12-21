@@ -280,8 +280,12 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     private var jobActive = false
     private var jobStartedAt = 0L
+    @Volatile
+    private var pendingStopRunnable: Runnable? = null
 
     private fun beginJob(title: String) {
+        pendingStopRunnable?.let { mainHandler.removeCallbacks(it) }
+        pendingStopRunnable = null
         jobActive = true
         jobStartedAt = SystemClock.elapsedRealtime()
         JobForegroundService.start(app, title)
@@ -306,8 +310,14 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         val elapsed = SystemClock.elapsedRealtime() - jobStartedAt
         val delay = if (elapsed < 1800L) 1800L - elapsed + 100L else 0L
         if (delay > 0L) {
-            mainHandler.postDelayed({ if (!jobActive) JobForegroundService.stop(app) }, delay)
+            val stopRunnable = Runnable {
+                pendingStopRunnable = null
+                if (!jobActive) JobForegroundService.stop(app)
+            }
+            pendingStopRunnable = stopRunnable
+            mainHandler.postDelayed(stopRunnable, delay)
         } else {
+            pendingStopRunnable = null
             JobForegroundService.stop(app)
         }
     }
@@ -815,6 +825,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         rootOnlineChecking = true
         rootOnlineInfo = s(R.string.root_online_checking)
         rootOnlineJob = viewModelScope.launch(Dispatchers.IO) {
+            val self = coroutineContext[Job]
             try {
                 val summary = RootPatcher.fetchChannelSummary(solution, channel, token, kmi)
                 onMain {
@@ -824,6 +835,13 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                     }
                 }
             } catch (e: CancellationException) {
+                // A cancelled refresh must not leave the spinner stuck; only
+                // reset when no newer refresh job replaced this one.
+                onMain {
+                    if (rootOnlineJob === self && rootSolution.id == solution.id && rootChannel == channel) {
+                        rootOnlineChecking = false
+                    }
+                }
                 throw e
             } catch (e: Throwable) {
                 onMain {

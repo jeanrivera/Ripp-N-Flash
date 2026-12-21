@@ -131,13 +131,14 @@ class JobForegroundService : Service() {
         instance = this
         val notif = buildNotification()
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-            } else {
-                startForeground(NOTIF_ID, notif)
-            }
+            startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         } catch (_: Throwable) {
-            try { startForeground(NOTIF_ID, notif) } catch (_: Throwable) {}
+            // Foreground promotion failed. Stop instead of running
+            // un-promoted: the system kills a service that never calls
+            // startForeground after startForegroundService, and the old
+            // untyped fallback throws again on API 34+.
+            instance = null
+            stopSelf()
         }
         return START_NOT_STICKY
     }

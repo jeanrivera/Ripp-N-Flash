@@ -56,6 +56,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -92,6 +93,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -425,7 +428,11 @@ private fun AppRoot(vm: AppViewModel) {
                 },
                 actions = {
                     TextButton(onClick = { showThemeDialog = true }) {
-                        Text("🎨", fontSize = 18.sp)
+                        Icon(
+                            painter = painterResource(R.drawable.ic_theme),
+                            contentDescription = stringResource(R.string.appearance),
+                            modifier = Modifier.size(22.dp)
+                        )
                     }
                     RootChip(vm.rootStatus, Modifier.padding(end = 12.dp))
                 }
@@ -440,36 +447,36 @@ private fun AppRoot(vm: AppViewModel) {
                     selected = tab == 0,
                     onClick = { tab = 0 },
                     colors = navColors,
-                    icon = { NavIcon("📦", tab == 0) },
-                    label = { Text(stringResource(R.string.tab_extractor), maxLines = 2, softWrap = true, overflow = TextOverflow.Ellipsis, fontSize = 9.sp, lineHeight = 10.sp, textAlign = TextAlign.Center) }
+                    icon = { NavIcon(R.drawable.ic_tab_extractor, tab == 0) },
+                    label = { Text(stringResource(R.string.tab_extractor), maxLines = 2, softWrap = true, overflow = TextOverflow.Ellipsis, fontSize = 10.sp, lineHeight = 11.sp, textAlign = TextAlign.Center) }
                 )
                 NavigationBarItem(
                     selected = tab == 1,
                     onClick = { tab = 1 },
                     colors = navColors,
-                    icon = { NavIcon("🧪", tab == 1) },
-                    label = { Text(stringResource(R.string.tab_arb), maxLines = 2, softWrap = true, overflow = TextOverflow.Ellipsis, fontSize = 9.sp, lineHeight = 10.sp, textAlign = TextAlign.Center) }
+                    icon = { NavIcon(R.drawable.ic_tab_arb, tab == 1) },
+                    label = { Text(stringResource(R.string.tab_arb), maxLines = 2, softWrap = true, overflow = TextOverflow.Ellipsis, fontSize = 10.sp, lineHeight = 11.sp, textAlign = TextAlign.Center) }
                 )
                 NavigationBarItem(
                     selected = tab == 2,
                     onClick = { tab = 2 },
                     colors = navColors,
-                    icon = { NavIcon(if (vm.rootStatus == RootStatus.GRANTED) "🔓" else "🔒", tab == 2) },
-                    label = { Text(stringResource(R.string.tab_flasher), maxLines = 2, softWrap = true, overflow = TextOverflow.Ellipsis, fontSize = 9.sp, lineHeight = 10.sp, textAlign = TextAlign.Center) }
+                    icon = { NavIcon(R.drawable.ic_tab_flasher, tab == 2) },
+                    label = { Text(stringResource(R.string.tab_flasher), maxLines = 2, softWrap = true, overflow = TextOverflow.Ellipsis, fontSize = 10.sp, lineHeight = 11.sp, textAlign = TextAlign.Center) }
                 )
                 NavigationBarItem(
                     selected = tab == 3,
                     onClick = { tab = 3 },
                     colors = navColors,
-                    icon = { NavIcon(if (vm.rootStatus == RootStatus.GRANTED) "🧩" else "🔒", tab == 3) },
-                    label = { Text(stringResource(R.string.tab_root_patch), maxLines = 2, softWrap = true, overflow = TextOverflow.Ellipsis, fontSize = 9.sp, lineHeight = 10.sp, textAlign = TextAlign.Center) }
+                    icon = { NavIcon(R.drawable.ic_tab_root, tab == 3) },
+                    label = { Text(stringResource(R.string.tab_root_patch), maxLines = 2, softWrap = true, overflow = TextOverflow.Ellipsis, fontSize = 10.sp, lineHeight = 11.sp, textAlign = TextAlign.Center) }
                 )
                 NavigationBarItem(
                     selected = tab == 4,
                     onClick = { tab = 4 },
                     colors = navColors,
-                    icon = { NavIcon("ℹ️", tab == 4) },
-                    label = { Text(stringResource(R.string.tab_about), maxLines = 2, softWrap = true, overflow = TextOverflow.Ellipsis, fontSize = 9.sp, lineHeight = 10.sp, textAlign = TextAlign.Center) }
+                    icon = { NavIcon(R.drawable.ic_tab_about, tab == 4) },
+                    label = { Text(stringResource(R.string.tab_about), maxLines = 2, softWrap = true, overflow = TextOverflow.Ellipsis, fontSize = 10.sp, lineHeight = 11.sp, textAlign = TextAlign.Center) }
                 )
             }
         }
@@ -487,7 +494,7 @@ private fun AppRoot(vm: AppViewModel) {
 }
 
 @Composable
-private fun NavIcon(icon: String, selected: Boolean) {
+private fun NavIcon(icon: Int, selected: Boolean) {
     Box(
         modifier = Modifier
             .size(width = 60.dp, height = 30.dp)
@@ -497,7 +504,12 @@ private fun NavIcon(icon: String, selected: Boolean) {
             ),
         contentAlignment = Alignment.Center
     ) {
-        Text(icon, fontSize = 22.sp, lineHeight = 26.sp)
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(22.dp)
+        )
     }
 }
 
@@ -508,10 +520,15 @@ private fun RootChip(status: RootStatus, modifier: Modifier = Modifier) {
         RootStatus.DENIED -> Triple(stringResource(R.string.root_chip_denied), Color(0xFF5A606B), Color.White)
         RootStatus.CHECKING -> Triple(stringResource(R.string.root_chip_checking), Color(0xFF6B5A2E), Color.White)
     }
-    Surface(color = bg, contentColor = fg, shape = RoundedCornerShape(50)) {
+    Surface(
+        color = bg,
+        contentColor = fg,
+        shape = RoundedCornerShape(50),
+        modifier = modifier.semantics { contentDescription = text }
+    ) {
         Text(
             text,
-            modifier = modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold
         )
@@ -1348,7 +1365,7 @@ private fun RootPatchScreen(vm: AppViewModel) {
                             modifier = Modifier.weight(1f)
                         )
                         TextButton(
-                            onClick = { vm.refreshRootOnlineInfo() },
+                            onClick = { vm.refreshRootOnlineInfo(force = true) },
                             enabled = controlsEnabled && !vm.rootOnlineChecking,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                         ) { Text(stringResource(R.string.refresh), fontSize = 12.sp) }
@@ -1598,6 +1615,13 @@ private fun RootPatchScreen(vm: AppViewModel) {
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(stringResource(R.string.github_token_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (vm.githubToken.isNotBlank()) {
+                        TextButton(
+                            onClick = { vm.clearGithubToken() },
+                            enabled = controlsEnabled,
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                        ) { Text(stringResource(R.string.clear), fontSize = 12.sp) }
+                    }
                 }
                 Button(
                     onClick = { confirmRootMode = "flash" },

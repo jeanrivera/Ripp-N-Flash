@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.io.File
+import java.util.IdentityHashMap
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -89,14 +90,43 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     private val _flasherLog = mutableStateListOf<String>()
     val flasherLog: List<String> get() = _flasherLog
 
-    private fun appendLog(list: MutableList<String>, line: String) {
-        val clean = RootShell.sanitize(line).trimEnd()
-        if (clean.isNotEmpty()) {
-            onMain {
-                list.add(clean)
+    private val logFlushLock = Any()
+    private val pendingLogs = IdentityHashMap<MutableList<String>, MutableList<String>>()
+    private var logFlushScheduled = false
+    private val logFlushRunnable = Runnable {
+        var batch: Map<MutableList<String>, List<String>>? = null
+        synchronized(logFlushLock) {
+            logFlushScheduled = false
+            if (pendingLogs.isNotEmpty()) {
+                val copy = IdentityHashMap<MutableList<String>, List<String>>()
+                for ((k, v) in pendingLogs) if (v.isNotEmpty()) copy[k] = v.toList()
+                pendingLogs.clear()
+                batch = copy
+            }
+        }
+        batch?.forEach { (list, lines) ->
+            for (line in lines) {
+                list.add(line)
                 while (list.size > 600) list.removeAt(0)
             }
         }
+    }
+
+    private fun appendLog(list: MutableList<String>, line: String) {
+        val clean = RootShell.sanitize(line).trimEnd()
+        if (clean.isEmpty()) return
+        synchronized(logFlushLock) {
+            pendingLogs.getOrPut(list) { ArrayList() }.add(clean)
+            if (!logFlushScheduled) {
+                logFlushScheduled = true
+                mainHandler.postDelayed(logFlushRunnable, 160L)
+            }
+        }
+    }
+
+    private fun clearLog(list: MutableList<String>) {
+        synchronized(logFlushLock) { pendingLogs.remove(list) }
+        list.clear()
     }
 
     // ---------- Shared state ----------
@@ -185,12 +215,16 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         if (rootStatus == RootStatus.CHECKING && rootCheckInFlight) return
         rootCheckInFlight = true
         rootStatus = RootStatus.CHECKING
+        if (RootShell.preferredSu == null) {
+            RootShell.preferredSu = prefs.getString("su_binary", null)
+        }
         viewModelScope.launch(Dispatchers.IO) {
             val status = RootShell.checkRoot()
             onMain {
                 rootStatus = status
                 rootCheckInFlight = false
                 if (status == RootStatus.GRANTED) {
+                    RootShell.preferredSu?.let { prefs.edit().putString("su_binary", it).apply() }
                     appendLog(_flasherLog, "Root access granted.")
                     loadFlasherData()
                 } else {
@@ -253,7 +287,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     }
     fun clearListedSelection() { selectedListedPartitions = emptySet() }
     fun selectAllListed() { selectedListedPartitions = listedPartitions.map { it.name }.toSet() }
-    fun clearOtaripperLog() { _otaripperLog.clear() }
+    fun clearOtaripperLog() { clearLog(_otaripperLog) }
 
     fun pickLocalInputUri(uri: Uri) {
         viewModelScope.launch(Dispatchers.IO) {
@@ -283,11 +317,12 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     @Volatile
     private var pendingStopRunnable: Runnable? = null
 
-    private fun beginJob(title: String) {
+    private fun beginJob(title: String, cancel: (() -> Unit)? = null) {
         pendingStopRunnable?.let { mainHandler.removeCallbacks(it) }
         pendingStopRunnable = null
         jobActive = true
         jobStartedAt = SystemClock.elapsedRealtime()
+        JobCancelReceiver.handler = cancel
         JobForegroundService.start(app, title)
         try {
             val pm = app.getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -303,6 +338,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     private fun endJob() {
         jobActive = false
+        JobCancelReceiver.handler = null
         try { jobWakeLock?.let { if (it.isHeld) it.release() } } catch (_: Throwable) {}
         jobWakeLock = null
         // Give the foreground service a moment to actually call startForeground
@@ -332,7 +368,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         listedPartitions = emptyList()
         selectedListedPartitions = emptySet()
         appendLog(_otaripperLog, "── Listing partitions: $input")
-        beginJob("Listing partitions")
+        beginJob("Listing partitions") { cancelOtaripper() }
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val found = LinkedHashMap<String, PartitionItem>()
@@ -429,7 +465,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         extractProcess = null
         appendLog(_otaripperLog, "── Starting extraction")
         appendLog(_otaripperLog, "> otaripper ${args.joinToString(" ")}")
-        beginJob("Extracting partitions")
+        beginJob("Extracting partitions") { cancelOtaripper() }
         val progressRunning = AtomicBoolean(true)
         val progressThread = Thread {
             var lastText = ""
@@ -549,7 +585,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         private set
 
     fun updateArbInput(v: String) { arbInput = v }
-    fun clearArbLog() { _arbLog.clear() }
+    fun clearArbLog() { clearLog(_arbLog) }
 
     fun pickArbInputUri(uri: Uri) {
         viewModelScope.launch(Dispatchers.IO) {
@@ -573,7 +609,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         arbRunning = true
         arbProcess = null
         appendLog(_arbLog, "── Running ARB scan: $input")
-        beginJob("Scanning ARB metadata")
+        beginJob("Scanning ARB metadata") { cancelArbScan() }
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val code = OtaripperRunner.run(
@@ -615,7 +651,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         deviceKernelArbDetected = null
         deviceKernelArbEvidence = null
         appendLog(_arbLog, "── Checking device ARB on active slot")
-        beginJob("Checking device ARB")
+        beginJob("Checking device ARB") { cancelArbScan() }
         viewModelScope.launch(Dispatchers.IO) {
             var tmp: File? = null
             try {
@@ -795,7 +831,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         private set
     var apatchSuperkey by mutableStateOf("")
         private set
-    var githubToken by mutableStateOf(prefs.getString("github_token", "").orEmpty())
+    var githubToken by mutableStateOf(TokenStore.load(app))
         private set
 
     var rootOnlineInfo by mutableStateOf("")
@@ -811,7 +847,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             return sol.channels.firstOrNull { it.id == rootChannelId } ?: sol.channels.first()
         }
 
-    fun refreshRootOnlineInfo() {
+    fun refreshRootOnlineInfo(force: Boolean = false) {
         val solution = rootSolution
         val channel = rootChannel
         val token = githubToken
@@ -827,7 +863,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         rootOnlineJob = viewModelScope.launch(Dispatchers.IO) {
             val self = coroutineContext[Job]
             try {
-                val summary = RootPatcher.fetchChannelSummary(solution, channel, token, kmi)
+                val summary = RootPatcher.fetchChannelSummary(solution, channel, token, kmi, useCache = !force)
                 onMain {
                     if (rootSolution.id == solution.id && rootChannel == channel) {
                         rootOnlineInfo = s(R.string.root_online_ready, summary)
@@ -917,8 +953,32 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun setAutoBackup(v: Boolean) { autoBackupBeforeFlash = v }
-    fun selectSlot(suffix: String) { selectedSlotSuffix = suffix }
-    fun clearFlasherLog() { _flasherLog.clear() }
+
+    fun selectSlot(suffix: String) {
+        selectedSlotSuffix = suffix
+        if (rootStatus != RootStatus.GRANTED || flasherRefreshing || flasherRunning) return
+        val details = deviceDetails ?: return
+        val loaded = when (suffix) {
+            "_b" -> slotB
+            else -> slotA
+        }
+        if (loaded != null) return
+        flasherRefreshing = true
+        appendLog(_flasherLog, "Inspecting slot ${suffix.ifEmpty { "default" }}…")
+        viewModelScope.launch(Dispatchers.IO) {
+            val d = try { FlasherManager.refreshSlot(app, suffix, details.slotSuffix) } catch (e: Throwable) {
+                null
+            }
+            onMain {
+                if (d != null) {
+                    if (d.error != null) appendLog(_flasherLog, "Slot ${suffix.ifEmpty { "default" }}: ${d.error}")
+                    if (suffix == "_b") slotB = d else slotA = d
+                }
+                flasherRefreshing = false
+            }
+        }
+    }
+    fun clearFlasherLog() { clearLog(_flasherLog) }
     fun clearFlasherResult() { flasherResult = null }
 
     fun currentSlot(): SlotDetails? = when (selectedSlotSuffix) {
@@ -931,7 +991,12 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun updateGithubToken(v: String) {
         githubToken = v
-        prefs.edit().putString("github_token", v).apply()
+        TokenStore.save(app, v)
+    }
+
+    fun clearGithubToken() {
+        githubToken = ""
+        TokenStore.clear(app)
     }
 
     fun patchBootWithRoot(partition: String, flash: Boolean = true) {
@@ -1071,27 +1136,28 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                     refreshRootOnlineInfo()
                 }
                 val suffixes = if (details.isAb) listOf("_a", "_b") else listOf("")
-                var a: SlotDetails? = null
-                var b: SlotDetails? = null
-                for (s in suffixes) {
-                    val d = FlasherManager.refreshSlot(app, s, details.slotSuffix)
-                    if (d.error != null) appendLog(_flasherLog, "Slot ${s.ifEmpty { "default" }}: ${d.error}")
-                    if (s == "_a" || !details.isAb) a = d else if (s == "_b") b = d
+                val defaultSuffix = if (details.isAb) {
+                    if (details.slotSuffix == "_a") "_b" else "_a"
+                } else ""
+                val targetSuffix = if (selectedSlotSuffix in suffixes) selectedSlotSuffix else defaultSuffix
+                val selectedDetails = FlasherManager.refreshSlot(app, targetSuffix, details.slotSuffix)
+                if (selectedDetails.error != null) {
+                    appendLog(_flasherLog, "Slot ${targetSuffix.ifEmpty { "default" }}: ${selectedDetails.error}")
                 }
                 val bk = if (workingFolder.isNotBlank()) {
                     try { FlasherManager.listBackups(workingFolder) } catch (_: Throwable) { emptyList() }
                 } else emptyList()
                 onMain {
                     deviceDetails = details
-                    slotA = a
-                    slotB = b
-                    backups = bk
-                    val valid = suffixes
-                    if (selectedSlotSuffix !in valid) {
-                        selectedSlotSuffix = if (details.isAb) {
-                            if (details.slotSuffix == "_a") "_b" else "_a"
-                        } else ""
+                    selectedSlotSuffix = targetSuffix
+                    if (targetSuffix == "_b") {
+                        slotA = null
+                        slotB = selectedDetails
+                    } else {
+                        slotA = selectedDetails
+                        slotB = null
                     }
+                    backups = bk
                     flasherRefreshing = false
                     appendLog(_flasherLog, "Device info refreshed.")
                 }
@@ -1516,7 +1582,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     var apkUpdateSource by mutableStateOf(prefs.getString("apk_update_source", "").orEmpty())
         private set
 
-    fun clearUpdateLog() { _updateLog.clear() }
+    fun clearUpdateLog() { clearLog(_updateLog) }
     fun updateApkSource(v: String) {
         apkUpdateSource = v
         prefs.edit().putString("apk_update_source", v).apply()

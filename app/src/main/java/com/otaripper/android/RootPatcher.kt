@@ -1,6 +1,7 @@
 package com.otaripper.android
 
 import android.content.Context
+import android.os.StatFs
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -8,6 +9,7 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -129,6 +131,9 @@ object RootSolutionCatalog {
 object RootPatcher {
     private const val API = "https://api.github.com"
     private const val UA = "Ripp-N-Flash"
+
+    private data class ApiCacheEntry(val etag: String?, val body: String, val time: Long)
+    private val apiCache = java.util.concurrent.ConcurrentHashMap<String, ApiCacheEntry>()
 
     val knownKmis: List<String> = listOf(
         "android12-5.10",
@@ -351,12 +356,11 @@ object RootPatcher {
                 RootPatchKind.KSU -> {
                     val ksud = prepareKsu(context, solution, channel, kmi, githubToken, work, log, onProgress)
                     // 2. Stage the unpatched image (user-provided file or device partition).
-                    val stock = File(work, "stock.img")
-                    stageStockImage(context, sourceImage, targetPartition, slot.suffix, stock, log)
+                    val stock = stageStockImage(context, sourceImage, targetPartition, slot.suffix, File(work, "stock.img"), log)
                     val outDir = File(work, "out").apply { mkdirs() }
                     val cmd = buildString {
                         append("cd ${q(work.absolutePath)} && ./ksud boot-patch")
-                        append(" --boot stock.img --out out")
+                        append(" --boot ${q(stock.absolutePath)} --out out")
                         if (kmi.isNotBlank()) append(" --kmi ${q(kmi)}")
                         if (ksud.module != null) append(" --module ${q(ksud.module.name)}")
                         if (ksud.ksuinit != null) append(" --init ${q(ksud.ksuinit.name)}")
@@ -379,12 +383,11 @@ object RootPatcher {
                 RootPatchKind.MAGISK -> {
                     val apk = resolveMagiskApk(context, solution, channel, githubToken, work, log, onProgress)
                     prepareMagisk(apk, work)
-                    val stock = File(work, "stock.img")
-                    stageStockImage(context, sourceImage, targetPartition, slot.suffix, stock, log)
+                    val stock = stageStockImage(context, sourceImage, targetPartition, slot.suffix, File(work, "stock.img"), log)
                     progress(context, onProgress, context.getString(R.string.notification_patching, targetPartition), null)
                     log("Running Magisk boot_patch.sh…")
                     val cmd = "cd ${q(work.absolutePath)} && BOOTMODE=true MAGISKBIN=${q(work.absolutePath)} " +
-                        "TMPDIR=${q(work.absolutePath)} /system/bin/sh ./boot_patch.sh stock.img"
+                        "TMPDIR=${q(work.absolutePath)} /system/bin/sh ./boot_patch.sh ${q(stock.absolutePath)}"
                     val r = RootShell.runStreaming(cmd, onLine = { line ->
                         val clean = RootShell.sanitize(line).trimEnd()
                         if (clean.isNotBlank()) log(clean)
@@ -399,12 +402,11 @@ object RootPatcher {
                 RootPatchKind.APATCH -> {
                     val apk = resolveApatchApk(context, solution, channel, githubToken, work, log, onProgress)
                     prepareApatch(apk, work)
-                    val stock = File(work, "stock.img")
-                    stageStockImage(context, sourceImage, targetPartition, slot.suffix, stock, log)
+                    val stock = stageStockImage(context, sourceImage, targetPartition, slot.suffix, File(work, "stock.img"), log)
                     progress(context, onProgress, context.getString(R.string.notification_patching, targetPartition), null)
                     log("Running APatch boot_patch.sh…")
                     val cmd = "cd ${q(work.absolutePath)} && BOOTMODE=true ASH_STANDALONE=1 " +
-                        "./busybox sh ./boot_patch.sh ${q(apatchSuperkey)} stock.img"
+                        "./busybox sh ./boot_patch.sh ${q(apatchSuperkey)} ${q(stock.absolutePath)}"
                     val r = RootShell.runStreaming(cmd, onLine = { line ->
                         val clean = RootShell.sanitize(line).trimEnd()
                         if (clean.isNotBlank()) log(clean)
@@ -420,6 +422,20 @@ object RootPatcher {
             validateBootImage(patchImage)
             val targetLabel = if (sourceImage != null) "$targetPartition (user image)" else "$targetPartition${slot.suffix}"
             log("Patched ${patchImage.length()} byte $targetLabel image.")
+
+            // Check working-folder free space before saving a copy / auto-backup.
+            if (!workingFolder.isNullOrBlank()) {
+                var needed = patchImage.length()
+                if (flash && autoBackup) {
+                    val dev = FlasherManager.findBlockDevice(context, targetPartition, slot.suffix)
+                    if (dev != null) {
+                        val size = RootShell.run("wc -c < ${q(dev)}", timeoutSeconds = 20).output
+                            .let { Regex("\\d+").find(it)?.value?.toLongOrNull() ?: 0L }
+                        if (size > 0L) needed += size
+                    }
+                }
+                ensureFreeSpace(workingFolder, needed, log)
+            }
 
             // Save a copy of the patched image in a method-named folder in the working folder.
             var savedPath: String? = null
@@ -491,21 +507,37 @@ object RootPatcher {
         slotSuffix: String,
         dest: File,
         log: (String) -> Unit,
-    ) {
+    ): File {
         if (sourceImage != null) {
             log("Using user-provided image ${sourceImage.name} (${sourceImage.length()} bytes) as $partition")
-            sourceImage.inputStream().use { input ->
-                FileOutputStream(dest).use { output -> input.copyTo(output, 1024 * 1024) }
-            }
-            if (!dest.exists() || dest.length() < 4096) throw IllegalStateException("Copied image is empty")
+            if (!sourceImage.exists() || sourceImage.length() < 4096) throw IllegalStateException("Selected image is empty")
             val head = ByteArray(8)
-            dest.inputStream().use { it.read(head) }
+            sourceImage.inputStream().use { it.read(head) }
             val magic = String(head, Charsets.US_ASCII)
             if (!magic.startsWith("ANDROID!") && !magic.startsWith("VNDRBOOT")) {
                 throw IllegalStateException("Selected file is not a valid boot / vendor_boot image")
             }
-        } else {
-            dumpPartition(context, partition, slotSuffix, dest, log)
+            return sourceImage
+        }
+        dumpPartition(context, partition, slotSuffix, dest, log)
+        return dest
+    }
+
+    private fun ensureFreeSpace(workingFolder: String, neededBytes: Long, log: (String) -> Unit) {
+        if (neededBytes <= 0L) return
+        try {
+            val avail = StatFs(workingFolder).availableBytes
+            val reserve = 16L * 1024 * 1024
+            if (avail < neededBytes + reserve) {
+                val needMiB = (neededBytes + 1024 * 1024 - 1) / (1024 * 1024)
+                val availMiB = avail / (1024 * 1024)
+                val msg = "Not enough free space in working folder: need ${needMiB} MiB, available ${availMiB} MiB"
+                log(msg)
+                throw IllegalStateException(msg)
+            }
+        } catch (e: IllegalStateException) {
+            throw e
+        } catch (_: Throwable) {
         }
     }
 
@@ -584,7 +616,7 @@ object RootPatcher {
 
     // ---------- GitHub helpers ----------
 
-    private fun open(url: String, token: String, accept: String = "application/vnd.github+json"): HttpURLConnection {
+    private fun open(url: String, token: String, accept: String = "application/vnd.github+json", ifNoneMatch: String? = null): HttpURLConnection {
         var current = URL(url)
         var redirects = 0
         while (true) {
@@ -594,10 +626,12 @@ object RootPatcher {
             conn.instanceFollowRedirects = false
             conn.setRequestProperty("User-Agent", UA)
             conn.setRequestProperty("Accept", accept)
+            if (!ifNoneMatch.isNullOrBlank()) conn.setRequestProperty("If-None-Match", ifNoneMatch)
             if (token.isNotBlank() && current.host.equals("api.github.com", ignoreCase = true)) {
                 conn.setRequestProperty("Authorization", "Bearer ${token.trim()}")
             }
             val code = conn.responseCode
+            if (code == HttpURLConnection.HTTP_NOT_MODIFIED) return conn
             if (code in 300..399) {
                 val loc = conn.getHeaderField("Location")
                 conn.disconnect()
@@ -616,10 +650,22 @@ object RootPatcher {
         }
     }
 
-    private fun httpGetString(url: String, token: String): String {
-        val conn = open(url, token)
+    private fun httpGetString(url: String, token: String, useCache: Boolean = false, ttlMs: Long = 120_000L): String {
+        val key = url + "|" + (if (token.isBlank()) "anon" else "auth")
+        val cached = if (useCache) apiCache[key] else null
+        val now = System.currentTimeMillis()
+        if (useCache && cached != null && now - cached.time < ttlMs) return cached.body
+        val conn = open(url, token, ifNoneMatch = if (useCache) cached?.etag else null)
         try {
-            return conn.inputStream.bufferedReader().use { it.readText() }
+            if (conn.responseCode == HttpURLConnection.HTTP_NOT_MODIFIED && cached != null) {
+                apiCache[key] = cached.copy(time = now)
+                return cached.body
+            }
+            val body = conn.inputStream.bufferedReader().use { it.readText() }
+            if (useCache) {
+                apiCache[key] = ApiCacheEntry(conn.getHeaderField("ETag"), body, now)
+            }
+            return body
         } finally {
             conn.disconnect()
         }
@@ -679,8 +725,8 @@ object RootPatcher {
 
     private data class ReleaseAssetRef(val name: String, val url: String)
 
-    private fun fetchRelease(repo: String, channel: RootChannel, token: String, log: (String) -> Unit): ReleaseInfo {
-        val json = httpGetString("$API/repos/$repo/releases?per_page=30", token)
+    private fun fetchRelease(repo: String, channel: RootChannel, token: String, log: (String) -> Unit, useCache: Boolean = false): ReleaseInfo {
+        val json = httpGetString("$API/repos/$repo/releases?per_page=30", token, useCache = useCache)
         val arr = JSONArray(json)
         val releases = (0 until arr.length()).map { arr.getJSONObject(it) }.filter { !it.optBoolean("draft", false) }
         val chosen = when (channel) {
@@ -750,11 +796,11 @@ object RootPatcher {
 
     // ---------- CI artifacts ----------
 
-    private fun listCiArtifacts(repo: String, branch: String, token: String): List<CiArtifact> {
+    private fun listCiArtifacts(repo: String, branch: String, token: String, useCache: Boolean = false): List<CiArtifact> {
         val out = ArrayList<CiArtifact>()
         val seen = HashSet<Long>()
         for (page in 1..6) {
-            val json = httpGetString("$API/repos/$repo/actions/artifacts?per_page=100&page=$page", token)
+            val json = httpGetString("$API/repos/$repo/actions/artifacts?per_page=100&page=$page", token, useCache = useCache)
             val arr = JSONObject(json).optJSONArray("artifacts") ?: break
             if (arr.length() == 0) break
             for (i in 0 until arr.length()) {
@@ -787,23 +833,78 @@ object RootPatcher {
         return emptyList()
     }
 
+    private fun sha256Short(text: String): String {
+        val md = MessageDigest.getInstance("SHA-256")
+        return bytesToHex(md.digest(text.toByteArray(Charsets.UTF_8))).take(24)
+    }
+
+    private fun isValidElf(file: File, minSize: Long = 1024L): Boolean = try {
+        validateElf(file, minSize); true
+    } catch (_: Throwable) { false }
+
+    private fun isValidApk(file: File): Boolean = try {
+        validateApk(file); true
+    } catch (_: Throwable) { false }
+
+    private fun isValidZip(file: File): Boolean = try {
+        file.length() > 64 && ZipFile(file).use { zf -> zf.entries().asSequence().any { !it.isDirectory } }
+    } catch (_: Throwable) { false }
+
+    private fun downloadCached(
+        context: Context,
+        url: String,
+        fileName: String,
+        token: String,
+        label: String,
+        log: (String) -> Unit,
+        onProgress: ((String, Int?) -> Unit)?,
+        validate: (File) -> Boolean,
+        accept: String = "application/octet-stream",
+    ): File {
+        val cacheDir = File(context.cacheDir, "rootpatch_cache").apply { mkdirs() }
+        val safeName = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val dest = File(cacheDir, "${sha256Short(url)}_$safeName")
+        if (dest.exists() && dest.length() > 0L) {
+            if (validate(dest)) {
+                log("Using cached $label")
+                return dest
+            }
+            dest.delete()
+        }
+        val tmp = File(cacheDir, dest.name + ".dl")
+        if (tmp.exists()) tmp.delete()
+        downloadFile(context, url, tmp, token, label, log, onProgress, accept)
+        try {
+            if (!validate(tmp)) throw IOException("Downloaded $label failed validation")
+        } catch (e: Throwable) {
+            tmp.delete()
+            throw e
+        }
+        if (dest.exists()) dest.delete()
+        if (!tmp.renameTo(dest)) {
+            tmp.copyTo(dest, overwrite = true)
+            tmp.delete()
+        }
+        return dest
+    }
+
     private fun downloadArtifactZip(
         context: Context,
         repo: String,
         artifact: CiArtifact,
         token: String,
-        dest: File,
         log: (String) -> Unit,
         onProgress: ((String, Int?) -> Unit)?,
-    ) {
-        downloadFile(
+    ): File {
+        return downloadCached(
             context,
             "$API/repos/$repo/actions/artifacts/${artifact.id}/zip",
-            dest,
+            "${artifact.name}.zip",
             token,
             artifact.name,
             log,
             onProgress,
+            { isValidZip(it) },
         )
     }
 
@@ -820,9 +921,9 @@ object RootPatcher {
     }
 
     /** Queries GitHub live to describe the currently selected channel. No artifacts are bundled. */
-    fun fetchChannelSummary(solution: RootSolution, channel: RootChannel, token: String, kmi: String): String {
+    fun fetchChannelSummary(solution: RootSolution, channel: RootChannel, token: String, kmi: String, useCache: Boolean = true): String {
         if (channel == RootChannel.DEV_CI) {
-            val artifacts = listCiArtifacts(solution.repo, solution.ciBranch, token)
+            val artifacts = listCiArtifacts(solution.repo, solution.ciBranch, token, useCache = useCache)
             val managerNames = managerArtifactNames(solution)
             val grouped = LinkedHashMap<Long, MutableList<CiArtifact>>()
             for (a in artifacts) grouped.getOrPut(a.runId) { ArrayList() }.add(a)
@@ -840,7 +941,7 @@ object RootPatcher {
             }
             return "no CI artifacts found on ${solution.ciBranch}"
         }
-        val rel = fetchRelease(solution.repo, channel, token, {})
+        val rel = fetchRelease(solution.repo, channel, token, {}, useCache = useCache)
         val parts = ArrayList<String>()
         parts.add(rel.tag)
         val apk = pickSolutionManagerAsset(solution, rel.assets)
@@ -889,19 +990,18 @@ object RootPatcher {
                     ?: group.firstOrNull { solution.kind == RootPatchKind.APATCH && it.name.startsWith("APatch-Release") }
                     ?: throw IllegalStateException("No manager APK CI artifact found")
                 log("Using ${solution.displayName} CI manager artifact ${art.name} (run ${art.runId})")
-                val zip = File(dir, "ripp-${solution.id}-manager-ci.zip")
-                try {
-                    downloadArtifactZip(context, solution.repo, art, token, zip, log, onProgress)
-                    extractManagerApkFromZip(zip, tmp)
-                } finally {
-                    try { zip.delete() } catch (_: Throwable) {}
-                }
+                val zip = downloadArtifactZip(context, solution.repo, art, token, log, onProgress)
+                extractManagerApkFromZip(zip, tmp)
             } else {
                 val rel = fetchRelease(solution.repo, channel, token, log)
                 val asset = pickSolutionManagerAsset(solution, rel.assets)
                     ?: throw IllegalStateException("No manager APK asset found for ${solution.repo} ${rel.tag}")
                 log("Using ${solution.displayName} manager APK ${asset.name} (${rel.tag})")
-                downloadFile(context, asset.url, tmp, token, asset.name, log, onProgress)
+                val cached = downloadCached(
+                    context, asset.url, asset.name, token, asset.name, log, onProgress,
+                    { isValidApk(it) }
+                )
+                cached.copyTo(tmp, overwrite = true)
             }
             validateApk(tmp)
             if (dest.exists()) dest.delete()
@@ -983,8 +1083,7 @@ object RootPatcher {
             if (group.isEmpty()) throw IllegalStateException("No aarch64 ksud artifact found for ${solution.repo}@${solution.ciBranch}")
             val ksudArt = group.first { isKsudArtifact(it.name) }
             log("Using CI run ${ksudArt.runId} on ${solution.ciBranch}")
-            val zd = File(downloads, "ksud_art.zip")
-            downloadArtifactZip(context, solution.repo, ksudArt, token, zd, log, onProgress)
+            val zd = downloadArtifactZip(context, solution.repo, ksudArt, token, log, onProgress)
             val ksudFile = File(work, "ksud")
             if (!extractZipEntry(zd, ksudFile) { name, _ ->
                     name == "ksud" || name.endsWith("/ksud")
@@ -998,8 +1097,7 @@ object RootPatcher {
 
             val lkmArt = group.firstOrNull { isLkmArtifact(it.name, kmi) }
             if (lkmArt != null) {
-                val zl = File(downloads, "lkm_art.zip")
-                downloadArtifactZip(context, solution.repo, lkmArt, token, zl, log, onProgress)
+                val zl = downloadArtifactZip(context, solution.repo, lkmArt, token, log, onProgress)
                 val mod = File(work, "module.ko")
                 if (extractZipEntry(zl, mod) { name, _ -> name.endsWith("_kernelsu.ko") }) {
                     validateElf(mod, 4096)
@@ -1012,8 +1110,7 @@ object RootPatcher {
             }
             val initArt = group.firstOrNull { isKsuinitArtifact(it.name) }
             if (initArt != null) {
-                val zi = File(downloads, "ksuinit_art.zip")
-                downloadArtifactZip(context, solution.repo, initArt, token, zi, log, onProgress)
+                val zi = downloadArtifactZip(context, solution.repo, initArt, token, log, onProgress)
                 val init = File(work, "ksuinit")
                 if (extractZipEntry(zi, init) { name, _ -> name == "ksuinit" || name.endsWith("/ksuinit") }) {
                     validateElf(init)
@@ -1025,14 +1122,22 @@ object RootPatcher {
             label = rel.tag
             val ksudAsset = findAsset(rel.assets) { it == "ksud-aarch64-linux-android" }
             if (ksudAsset != null) {
+                val cached = downloadCached(
+                    context, ksudAsset.url, "ksud", token, ksudAsset.name, log, onProgress,
+                    { isValidElf(it) }
+                )
                 val f = File(work, "ksud")
-                downloadFile(context, ksudAsset.url, f, token, ksudAsset.name, log, onProgress)
+                cached.copyTo(f, overwrite = true)
                 validateElf(f)
                 ksud = f
                 val lkmAsset = findLkmAsset(rel.assets, kmi)
                 if (lkmAsset != null) {
+                    val cachedLkm = downloadCached(
+                        context, lkmAsset.url, "module.ko", token, lkmAsset.name, log, onProgress,
+                        { isValidElf(it, 4096) }
+                    )
                     val m = File(work, "module.ko")
-                    downloadFile(context, lkmAsset.url, m, token, lkmAsset.name, log, onProgress)
+                    cachedLkm.copyTo(m, overwrite = true)
                     validateElf(m, 4096)
                     module = m
                 } else {
@@ -1040,8 +1145,12 @@ object RootPatcher {
                 }
                 val initAsset = findKsuinitAsset(rel.assets)
                 if (initAsset != null) {
+                    val cachedInit = downloadCached(
+                        context, initAsset.url, "ksuinit", token, initAsset.name, log, onProgress,
+                        { isValidElf(it) }
+                    )
                     val i = File(work, "ksuinit")
-                    downloadFile(context, initAsset.url, i, token, initAsset.name, log, onProgress)
+                    cachedInit.copyTo(i, overwrite = true)
                     validateElf(i)
                     ksuinit = i
                 } else {
@@ -1051,8 +1160,12 @@ object RootPatcher {
                 // Some forks (BakaSU, FinaSU) ship ksud only inside the manager APK.
                 val apkAsset = pickManagerApk(rel.assets)
                     ?: throw IllegalStateException("No ksud or manager APK asset found for ${solution.repo} ${rel.tag}")
+                val cachedApk = downloadCached(
+                    context, apkAsset.url, apkAsset.name, token, apkAsset.name, log, onProgress,
+                    { isValidApk(it) }
+                )
                 val apk = File(downloads, "manager.apk")
-                downloadFile(context, apkAsset.url, apk, token, apkAsset.name, log, onProgress)
+                cachedApk.copyTo(apk, overwrite = true)
                 val ksudFile = File(work, "ksud")
                 extractLargestArm64Lib(apk, ksudFile)
                 validateElf(ksudFile, 1024 * 1024)
@@ -1060,8 +1173,12 @@ object RootPatcher {
                 log("Extracted ksud from ${apkAsset.name}")
                 val lkmAsset = findLkmAsset(rel.assets, kmi)
                 if (lkmAsset != null) {
+                    val cachedLkm = downloadCached(
+                        context, lkmAsset.url, "module.ko", token, lkmAsset.name, log, onProgress,
+                        { isValidElf(it, 4096) }
+                    )
                     val m = File(work, "module.ko")
-                    downloadFile(context, lkmAsset.url, m, token, lkmAsset.name, log, onProgress)
+                    cachedLkm.copyTo(m, overwrite = true)
                     validateElf(m, 4096)
                     module = m
                 } else {
@@ -1069,8 +1186,12 @@ object RootPatcher {
                 }
                 val initAsset = findKsuinitAsset(rel.assets)
                 if (initAsset != null) {
+                    val cachedInit = downloadCached(
+                        context, initAsset.url, "ksuinit", token, initAsset.name, log, onProgress,
+                        { isValidElf(it) }
+                    )
                     val i = File(work, "ksuinit")
-                    downloadFile(context, initAsset.url, i, token, initAsset.name, log, onProgress)
+                    cachedInit.copyTo(i, overwrite = true)
                     validateElf(i)
                     ksuinit = i
                 }
@@ -1136,8 +1257,7 @@ object RootPatcher {
                 ?: group.firstOrNull { it.name == "app-debug.apk" }
                 ?: throw IllegalStateException("No Magisk CI APK artifact found on ${solution.ciBranch}")
             log("Using Magisk CI run ${art.runId} on ${solution.ciBranch}")
-            val zip = File(downloads, "magisk_ci.zip")
-            downloadArtifactZip(context, solution.repo, art, token, zip, log, onProgress)
+            val zip = downloadArtifactZip(context, solution.repo, art, token, log, onProgress)
             if (!extractZipEntry(zip, apk) { name, _ -> name.endsWith(".apk", ignoreCase = true) }) {
                 throw IllegalStateException("Magisk CI artifact did not contain an APK")
             }
@@ -1147,7 +1267,11 @@ object RootPatcher {
                 ?: rel.assets.firstOrNull { it.name == "app-release.apk" }
                 ?: pickManagerApk(rel.assets)
                 ?: throw IllegalStateException("No Magisk APK asset found in ${rel.tag}")
-            downloadFile(context, asset.url, apk, token, asset.name, log, onProgress)
+            val cached = downloadCached(
+                context, asset.url, asset.name, token, asset.name, log, onProgress,
+                { isValidApk(it) }
+            )
+            cached.copyTo(apk, overwrite = true)
         }
         if (!apk.exists() || apk.length() < 1024) throw IllegalStateException("Magisk APK is empty")
         return apk
@@ -1204,8 +1328,7 @@ object RootPatcher {
                 ?: group.firstOrNull { it.name.contains("APatch") && it.name.contains("Release") }
                 ?: throw IllegalStateException("No APatch CI APK artifact found on ${solution.ciBranch}")
             log("Using APatch CI run ${art.runId} on ${solution.ciBranch}")
-            val zip = File(downloads, "apatch_ci.zip")
-            downloadArtifactZip(context, solution.repo, art, token, zip, log, onProgress)
+            val zip = downloadArtifactZip(context, solution.repo, art, token, log, onProgress)
             if (!extractZipEntry(zip, apk) { name, _ -> name.endsWith(".apk", ignoreCase = true) }) {
                 throw IllegalStateException("APatch CI artifact did not contain an APK")
             }
@@ -1213,7 +1336,11 @@ object RootPatcher {
             val rel = fetchRelease(solution.repo, channel, token, log)
             val asset = pickManagerApk(rel.assets)
                 ?: throw IllegalStateException("No APatch APK asset found in ${rel.tag}")
-            downloadFile(context, asset.url, apk, token, asset.name, log, onProgress)
+            val cached = downloadCached(
+                context, asset.url, asset.name, token, asset.name, log, onProgress,
+                { isValidApk(it) }
+            )
+            cached.copyTo(apk, overwrite = true)
         }
         if (!apk.exists() || apk.length() < 1024) throw IllegalStateException("APatch APK is empty")
         return apk

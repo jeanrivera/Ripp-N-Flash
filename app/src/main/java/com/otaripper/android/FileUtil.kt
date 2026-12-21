@@ -96,3 +96,16 @@ object FileUtil {
         }
     }
 }
+
+private const val HEX_DIGITS = "0123456789abcdef"
+
+/** Hex-encode via a lookup table; avoids the per-byte String allocation of "%02x".format. */
+internal fun bytesToHex(bytes: ByteArray): String {
+    val out = CharArray(bytes.size * 2)
+    for (i in bytes.indices) {
+        val v = bytes[i].toInt() and 0xFF
+        out[i * 2] = HEX_DIGITS[v ushr 4]
+        out[i * 2 + 1] = HEX_DIGITS[v and 0x0F]
+    }
+    return String(out)
+}

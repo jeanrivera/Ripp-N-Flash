@@ -442,7 +442,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                         lastText = text
                         JobForegroundService.update(app, s(R.string.notification_extracting), text, pct)
                     }
-                    Thread.sleep(400)
+                    Thread.sleep(1500)
                 } catch (_: InterruptedException) {
                     break
                 } catch (_: Throwable) {

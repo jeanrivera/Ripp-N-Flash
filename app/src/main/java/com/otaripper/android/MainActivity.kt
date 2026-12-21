@@ -90,6 +90,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -441,35 +442,35 @@ private fun AppRoot(vm: AppViewModel) {
                     onClick = { tab = 0 },
                     colors = navColors,
                     icon = { NavIcon("📦", tab == 0) },
-                    label = { Text(stringResource(R.string.tab_extractor), maxLines = 2, softWrap = true, overflow = TextOverflow.Ellipsis, fontSize = 9.sp, lineHeight = 10.sp, textAlign = TextAlign.Center) }
+                    label = { NavLabel(stringResource(R.string.tab_extractor)) }
                 )
                 NavigationBarItem(
                     selected = tab == 1,
                     onClick = { tab = 1 },
                     colors = navColors,
                     icon = { NavIcon("🧪", tab == 1) },
-                    label = { Text(stringResource(R.string.tab_arb), maxLines = 2, softWrap = true, overflow = TextOverflow.Ellipsis, fontSize = 9.sp, lineHeight = 10.sp, textAlign = TextAlign.Center) }
+                    label = { NavLabel(stringResource(R.string.tab_arb)) }
                 )
                 NavigationBarItem(
                     selected = tab == 2,
                     onClick = { tab = 2 },
                     colors = navColors,
                     icon = { NavIcon(if (vm.rootStatus == RootStatus.GRANTED) "🔓" else "🔒", tab == 2) },
-                    label = { Text(stringResource(R.string.tab_flasher), maxLines = 2, softWrap = true, overflow = TextOverflow.Ellipsis, fontSize = 9.sp, lineHeight = 10.sp, textAlign = TextAlign.Center) }
+                    label = { NavLabel(stringResource(R.string.tab_flasher)) }
                 )
                 NavigationBarItem(
                     selected = tab == 3,
                     onClick = { tab = 3 },
                     colors = navColors,
                     icon = { NavIcon(if (vm.rootStatus == RootStatus.GRANTED) "🧩" else "🔒", tab == 3) },
-                    label = { Text(stringResource(R.string.tab_root_patch), maxLines = 2, softWrap = true, overflow = TextOverflow.Ellipsis, fontSize = 9.sp, lineHeight = 10.sp, textAlign = TextAlign.Center) }
+                    label = { NavLabel(stringResource(R.string.tab_root_patch)) }
                 )
                 NavigationBarItem(
                     selected = tab == 4,
                     onClick = { tab = 4 },
                     colors = navColors,
                     icon = { NavIcon("ℹ️", tab == 4) },
-                    label = { Text(stringResource(R.string.tab_about), maxLines = 2, softWrap = true, overflow = TextOverflow.Ellipsis, fontSize = 9.sp, lineHeight = 10.sp, textAlign = TextAlign.Center) }
+                    label = { NavLabel(stringResource(R.string.tab_about)) }
                 )
             }
         }
@@ -483,6 +484,25 @@ private fun AppRoot(vm: AppViewModel) {
                 else -> UpdatesScreen(vm)
             }
         }
+    }
+}
+
+@Composable
+private fun NavLabel(text: String) {
+    val minHeight = with(LocalDensity.current) { 24.sp.toDp() }
+    Box(
+        modifier = Modifier.fillMaxWidth().heightIn(min = minHeight),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            maxLines = 2,
+            softWrap = true,
+            overflow = TextOverflow.Ellipsis,
+            fontSize = 9.sp,
+            lineHeight = 10.sp,
+            textAlign = TextAlign.Center
+        )
     }
 }
 

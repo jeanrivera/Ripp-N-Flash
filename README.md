@@ -6,17 +6,18 @@ Android app combining **otaripper** (Rust OTA extractor) with **KernelFlasher** 
 
 - **Package:** `com.otaripper.android`
 - **App name:** Ripp-N-Flash
-- **Version:** 1.2.3-beta.5 (build 14)
+- **Version:** 1.2.3-beta.6 (build 15)
 - **Min SDK:** 29 (Android 10), **Target/Compile SDK:** 36
 - **ABI:** arm64-v8a
 - **GitHub:** https://github.com/jeanrivera/Ripp-N-Flash
 - **XDA thread:** https://xdaforums.com/t/app-ripp-n-flash-full-ota-extractor-kernel-flasher-backup-root-patcher-arb-scanner.4814004/
-- **Release APK:** [Ripp-N-Flash latest release](https://github.com/jeanrivera/Ripp-N-Flash/releases/latest) (asset `Ripp-N-Flash-1.2.3-beta.5-release.apk`)
+- **Release APK:** [Ripp-N-Flash latest release](https://github.com/jeanrivera/Ripp-N-Flash/releases/latest) (asset `Ripp-N-Flash-1.2.3-beta.6-release.apk`)
 
 ## Features
 
 ### Extractor (no root required)
 - Local OTA `rom.zip` / `payload.bin` or remote HTTP URL streaming (built-in rustls, no external apps).
+- Factory image ZIPs: auto-detects nested `image-*.zip` archives (e.g. Google factory packages) and lists/extracts selected raw `.img` images from local files or remote URLs without downloading the whole archive first.
 - Automatically lists partitions when a file is selected, showing each partition's size and type with checkmarks (all selected by default).
 - Shows total selected size, free space on the Working Folder storage and warns/blocks if there is not enough space.
 - Options: selective extraction, threads, `--strict`, `--no-verify`, `--print-hash`, `--sanity`, `--stats`, no auto-open, clean `extracted_*` folders.

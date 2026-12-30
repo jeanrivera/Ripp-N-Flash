@@ -103,7 +103,7 @@
     <string name="about_title">关于Ripp-N-Flash</string>
     <string name="about_desc">Android OTA 提取器（免 root）+ root 受限内核刷写器。版本 %1$s（内部版本 %2$d）。</string>
     <string name="credits">制作人员</string>
-    <string name="credit_otaripper">• otaripper — 由Syed Insaf (github.com/syedinsaf/otaripper)、v3.7.0、Apache-2.0 创建。提取引擎、分区验证、ARB 扫描器和 CLI 功能来自 otaripper。</string>
+    <string name="credit_otaripper">• otaripper — 由Syed Insaf (github.com/syedinsaf/otaripper)、v3.8.0、Apache-2.0 创建。提取引擎、分区验证、ARB 扫描器和 CLI 功能来自 otaripper。</string>
     <string name="credit_kernelflasher">• KernelFlasher — 由 capntrips (github.com/capntrips/KernelFlasher) 创建的原始项目，MIT 许可证。内核刷写功能基于 fatalcoder524 的 fork fatalcoder524/KernelFlasher（github.com/fatalcoder524/KernelFlasher）的 allow-errors 分支；其捆绑的辅助程序二进制文件和 AK3 刷写脚本用于刷写器。</string>
     <string name="credit_anykernel">• AnyKernel3 — 由 osm0sis (github.com/osm0sis/AnyKernel3) 创建。Ripp-N-Flash 支持使用 KernelFlasher 分支中的 AK3 刷写脚本工作流程来刷入 AnyKernel3 zip 包。</string>
     <string name="credit_components">• 其他捆绑组件：Magisk magiskboot、topjohnwu、BusyBox、httools/lptools/mkbootfs 和 ksuinit。完整的第三方许可声明包含在项目的 NOTICE.md 和捆绑的许可文件中。</string>
@@ -119,7 +119,7 @@
     <string name="app_version_label">Ripp-N-Flash应用程序</string>
     <string name="version_build">%1$s（内部版本 %2$d）</string>
     <string name="otaripper_engine">otaripper 引擎</string>
-    <string name="otaripper_engine_value">3.7.0（捆绑 Rust 二进制文件）</string>
+    <string name="otaripper_engine_value">3.8.0（捆绑 Rust 二进制文件）</string>
     <string name="kf_helpers">KernelFlasher 助手</string>
     <string name="versions_note">免root otaripper 二进制文件打包为APK 内的本机代码。 Android 10+ 阻止从可写应用程序存储执行更新的本机二进制文件，因此 otaripper 更新是通过安装更新​​的 APK（一起更新所有内容）来提供的。 KernelFlasher 帮助程序二进制文件通过 root 运行，因此可以独立更新。</string>
     <string name="update_helpers_title">更新 KernelFlasher 助手</string>
@@ -386,4 +386,12 @@
     <string name="notification_extraction_success_text">OTA 提取已成功完成。点击打开 Ripp-N-Flash。</string>
     <string name="root_vendor_boot_note">检测到 vendor boot 镜像。请根据设备选择 vendor_boot 或 vendor_kernel_boot。</string>
     <string name="extractor_log_title">提取器日志</string>
+    <string name="accent_label">强调色</string>
+    <string name="accent_note">叠加应用于任意所选主题。</string>
+    <string name="accent_default">默认</string>
+    <string name="accent_custom">自定义颜色…</string>
+    <string name="accent_picker_title">自定义强调色</string>
+    <string name="accent_hue">色相</string>
+    <string name="accent_saturation">饱和度</string>
+    <string name="accent_brightness">亮度</string>
 </resources>

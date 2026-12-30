@@ -47,13 +47,16 @@ object RootShell {
             }
         } catch (_: Throwable) {}
         val errors = ArrayList<String>()
-        for (candidate in rootCandidates) {
+        val candidates = ArrayList<String>()
+        preferredSu?.takeIf { it.isNotBlank() }?.let { if (it !in candidates) candidates.add(it) }
+        for (c in rootCandidates) if (c !in candidates) candidates.add(c)
+        for (candidate in candidates) {
             try {
                 val probe = ProcessBuilder(candidate, "-c", "id")
                     .redirectErrorStream(true)
                     .start()
                 val out = probe.inputStream.bufferedReader().use { it.readText() }
-                val finished = probe.waitFor(60, TimeUnit.SECONDS)
+                val finished = probe.waitFor(20, TimeUnit.SECONDS)
                 if (!finished) {
                     probe.destroyForcibly()
                     errors.add("$candidate: timeout")
@@ -65,6 +68,7 @@ object RootShell {
                     Log.d(LOG_TAG, "checkRoot granted using $candidate")
                     if (mountMasterSupported == null) detectMountMaster(candidate)
                     suBinary = candidate
+                    preferredSu = candidate
                     return RootStatus.GRANTED
                 }
                 errors.add("$candidate: exit=$code out=${out.trim().take(120)}")
@@ -79,6 +83,9 @@ object RootShell {
 
     @Volatile
     private var suBinary: String? = null
+
+    @Volatile
+    var preferredSu: String? = null
 
     private fun isRootGrantedOutput(out: String): Boolean = out.contains("uid=0")
 
@@ -178,6 +185,20 @@ object RootShell {
     /** Opens a root process whose stdout is raw binary data (stderr is not merged). */
     fun openBinaryRead(blockPath: String): Process {
         val cmd = PATH_PREFIX + "cat " + shellQuote(blockPath)
+        return ProcessBuilder(suArgs(cmd, false))
+            .redirectErrorStream(false)
+            .start()
+    }
+
+    /** Opens a root process that reads a byte range from a block device (4096-byte aligned read). */
+    fun openBinaryReadRange(blockPath: String, offsetBytes: Long, lengthBytes: Int): Process {
+        val bs = 4096L
+        val aligned = (offsetBytes / bs) * bs
+        val skip = aligned / bs
+        val prefix = offsetBytes - aligned
+        val count = ((prefix + lengthBytes + bs - 1) / bs).coerceAtLeast(1L)
+        val cmd = PATH_PREFIX + "dd if=" + shellQuote(blockPath) +
+            " bs=4096 skip=$skip count=$count 2>/dev/null"
         return ProcessBuilder(suArgs(cmd, false))
             .redirectErrorStream(false)
             .start()

@@ -19,6 +19,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -40,6 +41,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -49,6 +51,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -56,6 +59,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -65,6 +69,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -89,10 +94,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -106,6 +115,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import java.util.Locale
+import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels()
@@ -118,7 +129,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            OtaRipperTheme(vm.themeMode, vm.fontMode) {
+            OtaRipperTheme(vm.themeMode, vm.fontMode, vm.accentColorHex) {
                 AppRoot(vm)
             }
         }
@@ -214,6 +225,38 @@ private val MidnightColors = darkColorScheme(
     surfaceContainerHighest = Color(0xFF1A2C46),
 )
 
+private val AccentPresets = listOf(
+    "#FF9D3D", "#4F8CFF", "#34C759", "#AF52DE", "#FF453A", "#FF2D92", "#00C7BE", "#FFD60A"
+)
+
+private fun parseAccentColor(hex: String): Color? {
+    val s = hex.trim().removePrefix("#")
+    if (!Regex("^[0-9a-fA-F]{6}$").matches(s)) return null
+    return try { Color(android.graphics.Color.parseColor("#$s")) } catch (_: Throwable) { null }
+}
+
+private fun colorToAccentHex(color: Color): String {
+    val argb = android.graphics.Color.argb(
+        255,
+        (color.red * 255f).roundToInt().coerceIn(0, 255),
+        (color.green * 255f).roundToInt().coerceIn(0, 255),
+        (color.blue * 255f).roundToInt().coerceIn(0, 255)
+    )
+    return String.format(Locale.US, "#%06X", 0xFFFFFF and argb)
+}
+
+private fun applyAccent(base: ColorScheme, accent: Color): ColorScheme {
+    val onAccent = if (accent.luminance() > 0.55f) Color(0xFF1A1A1A) else Color.White
+    val container = lerp(base.surface, accent, 0.22f)
+    val onContainer = if (container.luminance() > 0.55f) Color(0xFF1F1A14) else Color.White
+    return base.copy(
+        primary = accent,
+        onPrimary = onAccent,
+        primaryContainer = container,
+        onPrimaryContainer = onContainer
+    )
+}
+
 val ThemeOptions = listOf(
     "system" to R.string.theme_system,
     "light" to R.string.theme_light,
@@ -258,6 +301,7 @@ val LanguageOptions = listOf(
 fun OtaRipperTheme(
     themeMode: String = "system",
     fontMode: String = "jetbrains_mono",
+    accentHex: String = "",
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -281,6 +325,8 @@ fun OtaRipperTheme(
         }
         else -> if (systemDark) DarkColors else LightColors
     }
+    val accent = parseAccentColor(accentHex)
+    val finalScheme = if (accent != null) applyAccent(scheme, accent) else scheme
     val family = when (fontMode) {
         "jetbrains_mono" -> JetBrainsMono
         "system" -> FontFamily.Default
@@ -318,7 +364,7 @@ fun OtaRipperTheme(
             }
         }
     }
-    MaterialTheme(colorScheme = scheme, typography = typography, content = content)
+    MaterialTheme(colorScheme = finalScheme, typography = typography, content = content)
 }
 
 @Composable
@@ -326,6 +372,7 @@ private fun AppRoot(vm: AppViewModel) {
     val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(0) }
     var showThemeDialog by rememberSaveable { mutableStateOf(false) }
+    var showAccentPicker by remember { mutableStateOf(false) }
     val notifPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -353,6 +400,40 @@ private fun AppRoot(vm: AppViewModel) {
                                 label = { Text(stringResource(label), fontSize = 12.sp) }
                             )
                         }
+                    }
+                    HorizontalDivider()
+                    Text(stringResource(R.string.accent_label), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.accent_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AccentSwatch(
+                            color = null,
+                            selected = vm.accentColorHex.isBlank(),
+                            contentDescription = stringResource(R.string.accent_default)
+                        ) { vm.selectAccentColor("") }
+                        for (hex in AccentPresets) {
+                            AccentSwatch(
+                                color = parseAccentColor(hex) ?: MaterialTheme.colorScheme.primary,
+                                selected = vm.accentColorHex.equals(hex, ignoreCase = true),
+                                contentDescription = hex
+                            ) { vm.selectAccentColor(hex) }
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = { showAccentPicker = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Box(
+                            Modifier
+                                .size(16.dp)
+                                .clip(CircleShape)
+                                .background(parseAccentColor(vm.accentColorHex) ?: MaterialTheme.colorScheme.primary)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.accent_custom), fontSize = 12.sp)
                     }
                     HorizontalDivider()
                     Text(stringResource(R.string.font_label), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
@@ -383,6 +464,17 @@ private fun AppRoot(vm: AppViewModel) {
             },
             confirmButton = {
                 TextButton(onClick = { showThemeDialog = false }) { Text(stringResource(R.string.done)) }
+            }
+        )
+    }
+
+    if (showAccentPicker) {
+        AccentPickerDialog(
+            initialColor = parseAccentColor(vm.accentColorHex) ?: MaterialTheme.colorScheme.primary,
+            onDismiss = { showAccentPicker = false },
+            onApply = { color ->
+                vm.selectAccentColor(colorToAccentHex(color))
+                showAccentPicker = false
             }
         )
     }
@@ -426,7 +518,11 @@ private fun AppRoot(vm: AppViewModel) {
                 },
                 actions = {
                     TextButton(onClick = { showThemeDialog = true }) {
-                        Text("🎨", fontSize = 18.sp)
+                        Icon(
+                            painter = painterResource(R.drawable.ic_theme),
+                            contentDescription = stringResource(R.string.appearance),
+                            modifier = Modifier.size(22.dp)
+                        )
                     }
                     RootChip(vm.rootStatus, Modifier.padding(end = 12.dp))
                 }
@@ -441,35 +537,35 @@ private fun AppRoot(vm: AppViewModel) {
                     selected = tab == 0,
                     onClick = { tab = 0 },
                     colors = navColors,
-                    icon = { NavIcon("📦", tab == 0) },
+                    icon = { NavIcon(R.drawable.ic_tab_extractor, tab == 0) },
                     label = { NavLabel(stringResource(R.string.tab_extractor)) }
                 )
                 NavigationBarItem(
                     selected = tab == 1,
                     onClick = { tab = 1 },
                     colors = navColors,
-                    icon = { NavIcon("🧪", tab == 1) },
+                    icon = { NavIcon(R.drawable.ic_tab_arb, tab == 1) },
                     label = { NavLabel(stringResource(R.string.tab_arb)) }
                 )
                 NavigationBarItem(
                     selected = tab == 2,
                     onClick = { tab = 2 },
                     colors = navColors,
-                    icon = { NavIcon(if (vm.rootStatus == RootStatus.GRANTED) "🔓" else "🔒", tab == 2) },
+                    icon = { NavIcon(R.drawable.ic_tab_flasher, tab == 2) },
                     label = { NavLabel(stringResource(R.string.tab_flasher)) }
                 )
                 NavigationBarItem(
                     selected = tab == 3,
                     onClick = { tab = 3 },
                     colors = navColors,
-                    icon = { NavIcon(if (vm.rootStatus == RootStatus.GRANTED) "🧩" else "🔒", tab == 3) },
+                    icon = { NavIcon(R.drawable.ic_tab_root, tab == 3) },
                     label = { NavLabel(stringResource(R.string.tab_root_patch)) }
                 )
                 NavigationBarItem(
                     selected = tab == 4,
                     onClick = { tab = 4 },
                     colors = navColors,
-                    icon = { NavIcon("ℹ️", tab == 4) },
+                    icon = { NavIcon(R.drawable.ic_tab_about, tab == 4) },
                     label = { NavLabel(stringResource(R.string.tab_about)) }
                 )
             }
@@ -488,8 +584,89 @@ private fun AppRoot(vm: AppViewModel) {
 }
 
 @Composable
+private fun AccentSwatch(
+    color: Color?,
+    selected: Boolean,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    val borderColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .background(color ?: MaterialTheme.colorScheme.surfaceVariant)
+            .border(if (selected) 3.dp else 1.dp, borderColor, CircleShape)
+            .clickable(onClick = onClick)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center
+    ) {
+        if (color == null) {
+            Text("↺", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun AccentPickerDialog(
+    initialColor: Color,
+    onDismiss: () -> Unit,
+    onApply: (Color) -> Unit,
+) {
+    val initialArgb = android.graphics.Color.argb(
+        255,
+        (initialColor.red * 255f).roundToInt().coerceIn(0, 255),
+        (initialColor.green * 255f).roundToInt().coerceIn(0, 255),
+        (initialColor.blue * 255f).roundToInt().coerceIn(0, 255)
+    )
+    val initialHsv = remember {
+        FloatArray(3).also { android.graphics.Color.colorToHSV(initialArgb, it) }
+    }
+    var hue by remember { mutableStateOf(initialHsv[0]) }
+    var saturation by remember { mutableStateOf(initialHsv[1]) }
+    var brightness by remember { mutableStateOf(initialHsv[2]) }
+    val current = Color.hsv(hue, saturation, brightness)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.accent_picker_title)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(current)
+                )
+                Text(
+                    colorToAccentHex(current),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(stringResource(R.string.accent_hue), style = MaterialTheme.typography.bodySmall)
+                Slider(value = hue, onValueChange = { hue = it }, valueRange = 0f..360f)
+                Text(stringResource(R.string.accent_saturation), style = MaterialTheme.typography.bodySmall)
+                Slider(value = saturation, onValueChange = { saturation = it }, valueRange = 0f..1f)
+                Text(stringResource(R.string.accent_brightness), style = MaterialTheme.typography.bodySmall)
+                Slider(value = brightness, onValueChange = { brightness = it }, valueRange = 0f..1f)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onApply(current) }) { Text(stringResource(R.string.done)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        }
+    )
+}
+
+@Composable
 private fun NavLabel(text: String) {
-    val minHeight = with(LocalDensity.current) { 24.sp.toDp() }
+    val minHeight = with(LocalDensity.current) { 26.sp.toDp() }
     Box(
         modifier = Modifier.fillMaxWidth().heightIn(min = minHeight),
         contentAlignment = Alignment.Center
@@ -499,15 +676,15 @@ private fun NavLabel(text: String) {
             maxLines = 2,
             softWrap = true,
             overflow = TextOverflow.Ellipsis,
-            fontSize = 9.sp,
-            lineHeight = 10.sp,
+            fontSize = 10.sp,
+            lineHeight = 11.sp,
             textAlign = TextAlign.Center
         )
     }
 }
 
 @Composable
-private fun NavIcon(icon: String, selected: Boolean) {
+private fun NavIcon(icon: Int, selected: Boolean) {
     Box(
         modifier = Modifier
             .size(width = 60.dp, height = 30.dp)
@@ -517,7 +694,12 @@ private fun NavIcon(icon: String, selected: Boolean) {
             ),
         contentAlignment = Alignment.Center
     ) {
-        Text(icon, fontSize = 22.sp, lineHeight = 26.sp)
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(22.dp)
+        )
     }
 }
 
@@ -528,10 +710,15 @@ private fun RootChip(status: RootStatus, modifier: Modifier = Modifier) {
         RootStatus.DENIED -> Triple(stringResource(R.string.root_chip_denied), Color(0xFF5A606B), Color.White)
         RootStatus.CHECKING -> Triple(stringResource(R.string.root_chip_checking), Color(0xFF6B5A2E), Color.White)
     }
-    Surface(color = bg, contentColor = fg, shape = RoundedCornerShape(50)) {
+    Surface(
+        color = bg,
+        contentColor = fg,
+        shape = RoundedCornerShape(50),
+        modifier = modifier.semantics { contentDescription = text }
+    ) {
         Text(
             text,
-            modifier = modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold
         )
@@ -1028,7 +1215,6 @@ private fun ArbScreen(vm: AppViewModel) {
 
 @Composable
 private fun UpdatesScreen(vm: AppViewModel) {
-    val context = LocalContext.current
     LaunchedEffect(Unit) { vm.refreshUpdateInfo() }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
@@ -1074,44 +1260,6 @@ private fun UpdatesScreen(vm: AppViewModel) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-        }
-
-        SectionCard(stringResource(R.string.appearance)) {
-            Text(stringResource(R.string.choose_theme), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                for ((mode, label) in ThemeOptions) {
-                    FilterChip(
-                        selected = vm.themeMode == mode,
-                        onClick = { vm.selectThemeMode(mode) },
-                        label = { Text(stringResource(label), fontSize = 12.sp) }
-                    )
-                }
-            }
-            HorizontalDivider()
-            Text(stringResource(R.string.choose_font), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                for ((mode, label) in FontOptions) {
-                    FilterChip(
-                        selected = vm.fontMode == mode,
-                        onClick = { vm.selectFontMode(mode) },
-                        label = { Text(stringResource(label), fontSize = 12.sp) }
-                    )
-                }
-            }
-            HorizontalDivider()
-            Text(stringResource(R.string.choose_language), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                for ((mode, label) in LanguageOptions) {
-                    FilterChip(
-                        selected = vm.languageMode == mode,
-                        onClick = {
-                            vm.selectLanguage(mode)
-                            (context as? Activity)?.recreate()
-                        },
-                        label = { Text(stringResource(label), fontSize = 12.sp) }
-                    )
-                }
-            }
         }
 
         SectionCard(stringResource(R.string.versions)) {
@@ -1368,7 +1516,7 @@ private fun RootPatchScreen(vm: AppViewModel) {
                             modifier = Modifier.weight(1f)
                         )
                         TextButton(
-                            onClick = { vm.refreshRootOnlineInfo() },
+                            onClick = { vm.refreshRootOnlineInfo(force = true) },
                             enabled = controlsEnabled && !vm.rootOnlineChecking,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                         ) { Text(stringResource(R.string.refresh), fontSize = 12.sp) }
@@ -1618,6 +1766,13 @@ private fun RootPatchScreen(vm: AppViewModel) {
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(stringResource(R.string.github_token_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (vm.githubToken.isNotBlank()) {
+                        TextButton(
+                            onClick = { vm.clearGithubToken() },
+                            enabled = controlsEnabled,
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                        ) { Text(stringResource(R.string.clear), fontSize = 12.sp) }
+                    }
                 }
                 Button(
                     onClick = { confirmRootMode = "flash" },

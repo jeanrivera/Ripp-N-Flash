@@ -103,7 +103,7 @@
     <string name="about_title">Ripp-N-Flashについて</string>
     <string name="about_desc">Android OTA エクストラクター (ルートフリー) + ルートゲート カーネル フラッシャー。バージョン %1$s (ビルド %2$d)。</string>
     <string name="credits">クレジット</string>
-    <string name="credit_otaripper">• otaripper — Syed Insaf (github.com/syedinsaf/otaripper)、v3.7.0、Apache-2.0 によって作成されました。抽出エンジン、パーティション検証、ARB スキャナー、および CLI 機能は otaripper からのものです。</string>
+    <string name="credit_otaripper">• otaripper — Syed Insaf (github.com/syedinsaf/otaripper)、v3.8.0、Apache-2.0 によって作成されました。抽出エンジン、パーティション検証、ARB スキャナー、および CLI 機能は otaripper からのものです。</string>
     <string name="credit_kernelflasher">• KernelFlasher — capntrips (github.com/capntrips/KernelFlasher)、MIT ライセンスによって作成されたオリジナル プロジェクト。カーネル フラッシュ機能は、fatalcoder524 によるフォーク fatalcoder524/KernelFlasher (github.com/fatalcoder524/KernelFlasher)、ブランチ allow-errors に基づいています。バンドルされているヘルパー バイナリと AK3 フラッシュ スクリプトがフラッシャーに使用されます。</string>
     <string name="credit_anykernel">• AnyKernel3 — osm0sis (github.com/osm0sis/AnyKernel3) によって作成されました。 Ripp-N-Flash は、KernelFlasher フォークからの AK3 フラッシュ スクリプト ワークフローを使用した AnyKernel3 zip パッケージのフラッシュをサポートしています。</string>
     <string name="credit_components">• 追加のバンドルコンポーネント: topjohnwu の Magisk magiskboot、BusyBox、httools/lptools/mkbootfs、および ksuinit。完全なサードパーティ ライセンス通知は、プロジェクトの NOTICE.md およびバンドルされたライセンス ファイルに含まれています。</string>
@@ -119,7 +119,7 @@
     <string name="app_version_label">Ripp-N-Flashアプリ</string>
     <string name="version_build">%1$s (%2$d ビルド)</string>
     <string name="otaripper_engine">otaripper エンジン</string>
-    <string name="otaripper_engine_value">3.7.0 (バンドルされた Rust バイナリ)</string>
+    <string name="otaripper_engine_value">3.8.0 (バンドルされた Rust バイナリ)</string>
     <string name="kf_helpers">KernelFlasher ヘルパー</string>
     <string name="versions_note">ルートフリーの otaripper バイナリは、APK 内のネイティブ コードとしてパッケージ化されています。 Android 10+ は、書き込み可能なアプリ ストレージから更新されたネイティブ バイナリの実行をブロックするため、otaripper の更新は、更新された APK (すべてをまとめて更新する) をインストールすることによって配信されます。 KernelFlasher ヘルパー バイナリはルート経由で実行されるため、個別に更新できます。</string>
     <string name="update_helpers_title">KernelFlasher ヘルパーを更新する</string>
@@ -386,4 +386,12 @@
     <string name="notification_extraction_success_text">OTA の抽出が完了しました。タップして Ripp-N-Flash を開きます。</string>
     <string name="root_vendor_boot_note">vendor boot イメージを検出しました。デバイスに合わせて vendor_boot または vendor_kernel_boot を選択してください。</string>
     <string name="extractor_log_title">抽出ログ</string>
+    <string name="accent_label">アクセントカラー</string>
+    <string name="accent_note">選択したテーマに重ねて適用されます。</string>
+    <string name="accent_default">デフォルト</string>
+    <string name="accent_custom">カスタムカラー…</string>
+    <string name="accent_picker_title">カスタムアクセントカラー</string>
+    <string name="accent_hue">色相</string>
+    <string name="accent_saturation">彩度</string>
+    <string name="accent_brightness">明度</string>
 </resources>

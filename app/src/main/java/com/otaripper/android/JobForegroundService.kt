@@ -162,6 +162,20 @@ class JobForegroundService : Service() {
         } else {
             builder.setProgress(0, 0, true)
         }
+        if (JobCancelReceiver.handler != null) {
+            try {
+                val cancelIntent = Intent(this, JobCancelReceiver::class.java).apply {
+                    action = JobCancelReceiver.ACTION_CANCEL_JOB
+                }
+                var flags = PendingIntent.FLAG_UPDATE_CURRENT
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    flags = flags or PendingIntent.FLAG_IMMUTABLE
+                }
+                val cancelPi = PendingIntent.getBroadcast(this, 9002, cancelIntent, flags)
+                builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.cancel), cancelPi)
+            } catch (_: Throwable) {
+            }
+        }
         return builder.build()
     }
 

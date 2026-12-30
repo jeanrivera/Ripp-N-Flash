@@ -29,6 +29,19 @@ object Helpers {
     fun ensurePrepared(context: Context) {
         if (prepared) return
         val filesDir = context.filesDir
+        val markerFile = File(filesDir, ".helpers_bundle_marker")
+        val marker = try {
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            "${info.lastUpdateTime}:${info.longVersionCode}"
+        } catch (_: Throwable) {
+            "unknown"
+        }
+        val allPresent = binaryNames.all { File(filesDir, it).let { f -> f.exists() && f.length() > 0L } } &&
+            assetFiles.all { File(filesDir, it).let { f -> f.exists() && f.length() > 0L } }
+        if (allPresent && markerFile.exists() && markerFile.readText() == marker) {
+            prepared = true
+            return
+        }
         // Bundled helpers live in assets (extracted here); only the root-free
         // otaripper executable lives in nativeLibraryDir.
         for (name in binaryNames) {
@@ -41,6 +54,7 @@ object Helpers {
             copyAsset(context, name, dst)
             makeExecutable(dst)
         }
+        try { markerFile.writeText(marker) } catch (_: Throwable) {}
         prepared = true
     }
 

@@ -6,21 +6,22 @@ Android app combining **otaripper** (Rust OTA extractor) with **KernelFlasher** 
 
 - **Package:** `com.otaripper.android`
 - **App name:** Ripp-N-Flash
-- **Version:** 1.2.2 (build 9)
+- **Version:** 1.2.3-beta.6 (build 15)
 - **Min SDK:** 29 (Android 10), **Target/Compile SDK:** 36
 - **ABI:** arm64-v8a
 - **GitHub:** https://github.com/jeanrivera/Ripp-N-Flash
 - **XDA thread:** https://xdaforums.com/t/app-ripp-n-flash-full-ota-extractor-kernel-flasher-backup-root-patcher-arb-scanner.4814004/
-- **Release APK:** [Ripp-N-Flash latest release](https://github.com/jeanrivera/Ripp-N-Flash/releases/latest) (asset `Ripp-N-Flash-1.2.2-release.apk`)
+- **Release APK:** [Ripp-N-Flash latest release](https://github.com/jeanrivera/Ripp-N-Flash/releases/latest) (asset `Ripp-N-Flash-1.2.3-beta.6-release.apk`)
 
 ## Features
 
 ### Extractor (no root required)
 - Local OTA `rom.zip` / `payload.bin` or remote HTTP URL streaming (built-in rustls, no external apps).
+- Factory image ZIPs: auto-detects nested `image-*.zip` archives (e.g. Google factory packages) and lists/extracts selected raw `.img` images from local files or remote URLs without downloading the whole archive first.
 - Automatically lists partitions when a file is selected, showing each partition's size and type with checkmarks (all selected by default).
 - Shows total selected size, free space on the Working Folder storage and warns/blocks if there is not enough space.
 - Options: selective extraction, threads, `--strict`, `--no-verify`, `--print-hash`, `--sanity`, `--stats`, no auto-open, clean `extracted_*` folders.
-- Pipelined SHA-256 verification, zstd/xz(BCJ)/bzip2, zero-copy mmap, NEON, cancellation, transactional cleanup (from otaripper 3.7.0).
+- Pipelined SHA-256 verification, zstd/xz(BCJ)/bzip2, zero-copy mmap, NEON, cancellation, transactional cleanup (from otaripper 3.8.0).
 - **ARB Scan:** Qualcomm OEM anti-rollback metadata from bootloader image, OTA zip, payload.bin, EDL folder, or URL.
 - **This Device ARB:** root-gated check that reads the active slot's bootloader partition (`xbl_config`) and reports the current device ARB index (e.g., `ARB 1`, Major/Minor) using otaripper's arbscan.
 - Foreground service + wake lock keep long jobs alive with screen off.
@@ -82,7 +83,7 @@ Requirements:
 ```bash
 # Optional: refresh the bundled otaripper binary from the official
 # checksum-verified GitHub Release. Defaults to the LATEST release;
-# pass a version (e.g. 3.7.0) to pin. The source is NOT vendored here —
+# pass a version (e.g. 3.8.0) to pin. The source is NOT vendored here —
 # it lives at github.com/syedinsaf/otaripper.
 ./fetch-otaripper.sh
 
@@ -100,7 +101,7 @@ Release signing uses a local keystore at `keystore/ripp-n-flash.jks` (alias `rip
 
 ## Architecture
 - **UI:** Kotlin + Jetpack Compose (Material 3), themes, fonts, SAF folder picker, `MANAGE_EXTERNAL_STORAGE` for real filesystem paths, foreground service, FileProvider for APK updates.
-- **Core extractor/ARB:** otaripper 3.7.0 ARM64 binary shipped as `libotaripper.so` in `jniLibs` (official CI release build — refresh with `./fetch-otaripper.sh`), executed from the app's native library directory (root-free and not blocked by Android 10+ W^X).
+- **Core extractor/ARB:** otaripper 3.8.0 ARM64 binary shipped as `libotaripper.so` in `jniLibs` (official CI release build — refresh with `./fetch-otaripper.sh`), executed from the app's native library directory (root-free and not blocked by Android 10+ W^X).
 - **Flasher:** Kotlin orchestration of root commands via `su` using bundled helper binaries/scripts from the KernelFlasher fork; root detection and operation gating in `RootShell` / `AppViewModel` / `FlasherManager`.
 - **Root Patch:** `RootPatcher.kt` handles live GitHub release/CI artifact resolution, manager APK downloads, image probing/KMI detection, and patching via downloaded `ksud`, Magisk `boot_patch.sh`, or APatch `boot_patch.sh`; `AppViewModel` exposes root-gated state and actions.
 - **Notifications:** `JobForegroundService` provides a throttled live-progress foreground notification and a separate dismissible extraction-success notification (`AUTO_CANCEL`, remains until user dismissal).
@@ -112,7 +113,7 @@ Release signing uses a local keystore at `keystore/ripp-n-flash.jks` (alias `rip
 - **Jonas Salo** — credit for his work for the community, and for motivating me to get more involved in the Android scene and development.
 
 ### Projects & Components
-- **otaripper** — created by **Syed Insaf** (https://github.com/syedinsaf/otaripper), v3.7.0, Apache-2.0.
+- **otaripper** — created by **Syed Insaf** (https://github.com/syedinsaf/otaripper), v3.8.0, Apache-2.0.
 - **KernelFlasher** — original project created by **capntrips** (https://github.com/capntrips/KernelFlasher), MIT. Flasher features based on the fork **fatalcoder524/KernelFlasher** (https://github.com/fatalcoder524/KernelFlasher), branch `allow-errors`, by **fatalcoder524**.
 - **AnyKernel3** — created by **osm0sis** (https://github.com/osm0sis/AnyKernel3).
 - Bundled components: **Magisk magiskboot** by topjohnwu, **BusyBox**, httools/lptools/mkbootfs, ksuinit.

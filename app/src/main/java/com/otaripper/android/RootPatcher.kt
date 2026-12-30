@@ -74,7 +74,7 @@ object RootSolutionCatalog {
             displayName = "BakaSU (ReSukiSU)",
             kind = RootPatchKind.KSU,
             repo = "Baka-SU/BakaSU",
-            channels = listOf(RootChannel.BETA, RootChannel.DEV_CI),
+            channels = listOf(RootChannel.RELEASE, RootChannel.DEV_CI),
             ciBranch = "dev",
             supportsInitBoot = true,
         ),

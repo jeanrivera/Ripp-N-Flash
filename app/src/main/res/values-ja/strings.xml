@@ -85,7 +85,7 @@
     <string name="show_stats">タイミング/速度統計を表示する</string>
     <string name="clean_folders">extracted_* フォルダーをクリーンアップ</string>
     <string name="arb_scan_title">Qualcomm ARB スキャン</string>
-    <string name="arb_scan_desc">ブートローダー イメージ、OTA .zip、payload.bin、EDL フォルダー、またはリモート URL をスキャンして、OEM アンチロールバック メタデータを取得します。 rootは必要ありません。</string>
+    <string name="arb_scan_desc">ブートローダー イメージ、OTA .zip、payload.bin、factory ZIP、EDL フォルダー、または HTTP URL をスキャンして OEM のアンチロールバック メタデータを取得します。root は不要です。</string>
     <string name="file_path_or_url">ファイルパスまたはURL</string>
     <string name="pick_file">ファイルの選択</string>
     <string name="scan">スキャン</string>
@@ -94,7 +94,7 @@
     <string name="granted">許可済み</string>
     <string name="not_granted">未許可</string>
     <string name="checking">確認中…</string>
-    <string name="device_arb_desc">アクティブなスロットのブートローダー パーティション (xbl_config) を読み取り、otaripper の ARB スキャナーを実行して、このデバイスの現在のアンチロールバック インデックスを報告します。ブートローダー パーティションの読み取りには root が必要です。</string>
+    <string name="device_arb_desc">アクティブ スロットの署名済みブートローダー パーティション (xbl_config, tz, xbl, abl, uefi, hyp, keymaster, xbl_ramdump) を読み取り、新しい ELF ハッシュ テーブル レイアウトを含む最大の ARB インデックスを報告します。root が必要です。</string>
     <string name="ksu_root_hint">KernelSU Next では、Superuser/App Profile の Ripp-N-Flash に対して Superuser を有効にします。 Magisk/APatch では root を承認します。</string>
     <string name="grant_recheck_root">ルートアクセスの付与/再確認</string>
     <string name="check_device_arb">デバイスARBを確認してください</string>
@@ -250,8 +250,8 @@
     <string name="msg_select_arb_input">ブートローダー イメージ / OTA zip / payload.bin を選択するか、パス/URL を入力します。</string>
     <string name="msg_arb_ok">ARBスキャンが終了しました。</string>
     <string name="msg_arb_failed">ARB スキャンが失敗しました (終了コード %1$d)。</string>
-    <string name="msg_device_arb_root">ブートローダー ARB パーティション (xbl_config) を読み取るには、root アクセスが必要です。ルートマネージャーでRipp-N-FlashのSuperuserを有効にし、「ルートアクセスの許可/再確認」をタップします。</string>
-    <string name="msg_device_arb_not_found">このデバイスのブートローダー パーティションで ARB メタデータが見つかりませんでした。上記の xbl_config 画像または OTA zip をスキャンすることはできます。</string>
+    <string name="msg_device_arb_root">ブートローダー パーティションを読み取るには root アクセスが必要です。root マネージャーで Ripp-N-Flash の Superuser を有効にし、ルート アクセスの許可/再確認をタップしてください。</string>
+    <string name="msg_device_arb_not_found">このデバイスのブートローダー パーティションで解析可能な ARB メタデータが見つかりませんでした。上でブートローダー イメージまたは OTA zip をスキャンできます。</string>
     <string name="msg_device_arb_failed">デバイス ARB スキャンが失敗しました: %1$s</string>
     <string name="msg_root_required_flasher">カーネル フラッシャーのアクションには root アクセスが必要です。</string>
     <string name="msg_another_flasher_job">別のカーネル フラッシャー ジョブが実行中です。</string>
@@ -311,10 +311,10 @@
     <string name="lang_arabic">العربية</string>
     <string name="lang_indonesian">Bahasa Indonesia</string>
     <string name="lang_traditional_chinese">繁體中文</string>
-    <string name="arb_scan_warning">注：新しい OPPO/OnePlus ファームウェアでは、xbl_config の ARB がカーネル/TrustZone（RPMB）の追加ロールバック防止を反映していない場合があります。</string>
+    <string name="arb_scan_warning">注: ARB は署名済みブートローダー パーティション全体で見つかった最大値として報告されます。カーネル レベルの TrustZone/RPMB ロールバック保護はさらに高い可能性があります。</string>
     <string name="kernel_arb_detected_title">⚠ カーネルレベルの ARB メカニズムを検出</string>
-    <string name="kernel_arb_detected_desc">このファームウェアは TrustZone/RPMB によるロールバック防止も強制します（update_arb / qcom_scm_update_rollback_version）。上記の ARB インデックスは xbl_config のブートローダー ARB のみです。TrustZone/RPMB のロールバック下限は Android から読み取れず、より高い可能性があります。このインデックスだけを根拠にダウングレードしないでください。</string>
-    <string name="kernel_arb_not_detected">カーネルレベルの ARB（TZ/RPMB）：現在のカーネルでは検出されません（上記は xbl_config の ARB）。</string>
+    <string name="kernel_arb_detected_desc">上記の ARB インデックスは署名済みブートローダー パーティションで見つかった最大値です。TrustZone/RPMB のロールバック下限は Android から読み取れず、より高い可能性があります。このインデックスだけを根拠にダウングレードしないでください。</string>
+    <string name="kernel_arb_not_detected">カーネル レベルの ARB (TZ/RPMB): 現在のカーネルでは検出されません (ブートローダー パーティションの ARB は上記に表示)。</string>
     <string name="kernel_arb_evidence">検出方法：%1$s</string>
     <string name="notification_extracting">パーティションを抽出中…</string>
     <string name="notification_extracting_progress">抽出中… %1$s / %2$s (%3$d%%)</string>
@@ -394,4 +394,10 @@
     <string name="accent_hue">色相</string>
     <string name="accent_saturation">彩度</string>
     <string name="accent_brightness">明度</string>
+    <string name="credit_arb_checker">• ARB 検出 — Syed Insaf による otaripper のオリジナル ARB スキャナーをベースに、堅牢なマルチパーティション解析 (ハッシュ テーブル v8、埋め込み ELF64、署名済みブートローダー パーティション全体の最大値) を実装。Bartixxx32 の OnePlus-antirollchecker (github.com/Bartixxx32/OnePlus-antirollchecker) と Jonas Salo (koaaN) の arbextract (github.com/koaaN/arbextract) に着想を得ています。</string>
+    <string name="arb_credit_note">Syed Insaf の otaripper オリジナル ARB スキャナーをベースに、Bartixxx32/OnePlus-antirollchecker と Jonas Salo (koaaN)/arbextract に着想を得たマルチパーティション/v8/ELF64 拡張。</string>
+    <string name="msg_arb_undetectable">ARB メタデータを検出できませんでした (不明 — 安全とみなさないでください)。</string>
+    <string name="msg_arb_result">ARB %1$d\n%2$s</string>
+    <string name="msg_arb_breakdown">解析されたパーティション:\n%1$s</string>
+    <string name="arb_partition_line">• %1$s: ARB %2$d</string>
 </resources>

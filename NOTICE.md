@@ -6,7 +6,7 @@
 
 This app bundles or is derived from the following open-source projects:
 
-- **otaripper** v3.7.0 — Copyright Syed Insaf — Apache License 2.0
+- **otaripper** v3.8.0 — Copyright Syed Insaf — Apache License 2.0
   https://github.com/syedinsaf/otaripper (official release binary bundled; full license in `app/src/main/assets/licenses/otaripper-LICENSE.txt`)
 - **KernelFlasher** v1.6.0 — Copyright (c) 2022 capntrips — MIT License
   https://github.com/fatalcoder524/KernelFlasher (license in `app/src/main/assets/licenses/KernelFlasher-LICENSE.txt`)
@@ -15,6 +15,12 @@ This app bundles or is derived from the following open-source projects:
   `flash_ak3.sh`, `flash_ak3_mkbootfs.sh`.
 - **AnyKernel3** — created by osm0sis — https://github.com/osm0sis/AnyKernel3
   (Ripp-N-Flash supports flashing AnyKernel3 packages; AK3 flash scripts/workflow come from the KernelFlasher fork.)
+- **OnePlus-antirollchecker** — by **Bartixxx32** — https://github.com/Bartixxx32/OnePlus-antirollchecker
+  ARB detection approach (multi-partition max, ELF hash-table v8 layout, embedded ELF64 scanning)
+  informed Ripp-N-Flash's clean-room Kotlin implementation, which builds on otaripper's
+  original ARB scanner by Syed Insaf. No source code is copied and no additional license
+  is asserted by that repository.
+- **arbextract** — original xbl_config ARB extraction concept by **Jonas Salo (koaaN)** — https://github.com/koaaN/arbextract
 - **Magisk** (`magiskboot`) — GPL-3.0 — https://github.com/topjohnwu/Magisk
 - **BusyBox** — GPL-2.0 — https://busybox.net/
 - **liblp / httools / lptools** — from KernelFlasher's dependency set, see upstream notices.

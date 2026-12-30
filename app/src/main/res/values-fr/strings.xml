@@ -85,7 +85,7 @@
     <string name="show_stats">Afficher les statistiques de timing/vitesse</string>
     <string name="clean_folders">Nettoyer les dossiers extracted_*</string>
     <string name="arb_scan_title">Analyse ARB Qualcomm</string>
-    <string name="arb_scan_desc">Analyse une image du chargeur de démarrage, un fichier OTA .zip, un dossier payload.bin, EDL ou une URL distante pour les métadonnées anti-rollback OEM. Aucune racine requise.</string>
+    <string name="arb_scan_desc">Analyse une image de bootloader, un OTA .zip, payload.bin, un factory ZIP, un dossier EDL ou une URL HTTP à la recherche de métadonnées OEM anti-rollback. Aucun root requis.</string>
     <string name="file_path_or_url">Chemin ou URL du fichier</string>
     <string name="pick_file">Choisir un fichier</string>
     <string name="scan">Analyser</string>
@@ -94,7 +94,7 @@
     <string name="granted">Accordé</string>
     <string name="not_granted">Non accordé</string>
     <string name="checking">Vérification…</string>
-    <string name="device_arb_desc">Lit la partition du chargeur de démarrage de l\'emplacement actif (xbl_config) et exécute le scanner ARB de otaripper pour signaler l\'index anti-rollback actuel de cet appareil. La lecture des partitions du chargeur de démarrage nécessite root.</string>
+    <string name="device_arb_desc">Lit les partitions signées du bootloader (xbl_config, tz, xbl, abl, uefi, hyp, keymaster, xbl_ramdump) du slot actif et affiche l’indice ARB le plus élevé trouvé, y compris les nouveaux formats ELF de table de hachage. Nécessite root.</string>
     <string name="ksu_root_hint">Sur KernelSU Next, activez Superuser pour Ripp-N-Flash dans Superuser/App Profile ; sur Magisk/APatch, approuvez root.</string>
     <string name="grant_recheck_root">Accorder/revérifier l\'accès root</string>
     <string name="check_device_arb">Vérifier l\'appareil ARB</string>
@@ -250,8 +250,8 @@
     <string name="msg_select_arb_input">Sélectionnez une image du chargeur de démarrage / OTA zip / payload.bin ou entrez un chemin/URL.</string>
     <string name="msg_arb_ok">Analyse ARB terminée.</string>
     <string name="msg_arb_failed">Échec de l\'analyse ARB (code de sortie %1$d).</string>
-    <string name="msg_device_arb_root">Un accès root est requis pour lire la partition ARB du chargeur de démarrage (xbl_config). Activez Superuser pour Ripp-N-Flash dans votre gestionnaire racine et appuyez sur Accorder/Revérifier l\'accès racine.</string>
-    <string name="msg_device_arb_not_found">Impossible de trouver les métadonnées ARB sur les partitions du chargeur de démarrage de cet appareil. Vous pouvez toujours numériser une image xbl_config ou un zip OTA ci-dessus.</string>
+    <string name="msg_device_arb_root">Un accès root est requis pour lire les partitions du bootloader. Activez Superuser pour Ripp-N-Flash dans votre gestionnaire root et appuyez sur Accorder/Revérifier l’accès root.</string>
+    <string name="msg_device_arb_not_found">Impossible de trouver des métadonnées ARB analysables dans les partitions du bootloader. Vous pouvez toujours analyser une image de bootloader ou un zip OTA ci-dessus.</string>
     <string name="msg_device_arb_failed">Échec de l\'analyse ARB de l\'appareil : %1$s</string>
     <string name="msg_root_required_flasher">Un accès root est requis pour les actions Kernel Flasher.</string>
     <string name="msg_another_flasher_job">Un autre travail Kernel Flasher est en cours d\'exécution.</string>
@@ -311,10 +311,10 @@
     <string name="lang_arabic">العربية</string>
     <string name="lang_indonesian">Bahasa Indonesia</string>
     <string name="lang_traditional_chinese">繁體中文</string>
-    <string name="arb_scan_warning">Remarque : sur les firmware OPPO/OnePlus plus récents, l\'ARB de xbl_config peut ne pas refléter la protection anti-rollback supplémentaire du noyau/TrustZone (RPMB).</string>
+    <string name="arb_scan_warning">Remarque : l’ARB est le maximum trouvé parmi les partitions signées du bootloader. La protection anti-rollback TrustZone/RPMB au niveau du noyau peut être plus élevée.</string>
     <string name="kernel_arb_detected_title">⚠ Mécanisme ARB au niveau du noyau détecté</string>
-    <string name="kernel_arb_detected_desc">Ce firmware applique aussi une protection anti-rollback via TrustZone/RPMB (update_arb / qcom_scm_update_rollback_version). L\'indice ARB ci-dessus n\'est que l\'ARB du bootloader dans xbl_config ; le seuil anti-rollback TrustZone/RPMB n\'est pas lisible depuis Android et peut être plus élevé. Ne rétrogradez pas en vous basant uniquement sur cet indice.</string>
-    <string name="kernel_arb_not_detected">ARB au niveau du noyau (TZ/RPMB) : non détecté dans le noyau actuel (ARB xbl_config affiché ci-dessus).</string>
+    <string name="kernel_arb_detected_desc">L’indice ARB ci-dessus est le plus élevé trouvé dans les partitions signées du bootloader ; le plancher de rollback TrustZone/RPMB ne peut pas être lu depuis Android et peut être plus élevé. Ne rétrogradez pas sur la seule base de cet indice.</string>
+    <string name="kernel_arb_not_detected">ARB au niveau du noyau (TZ/RPMB) : non détecté dans le noyau actuel (ARB des partitions du bootloader affiché ci-dessus).</string>
     <string name="kernel_arb_evidence">Détecté via : %1$s</string>
     <string name="notification_extracting">Extraction des partitions…</string>
     <string name="notification_extracting_progress">Extraction… %1$s / %2$s (%3$d%%)</string>
@@ -394,4 +394,10 @@
     <string name="accent_hue">Teinte</string>
     <string name="accent_saturation">Saturation</string>
     <string name="accent_brightness">Luminosité</string>
+    <string name="credit_arb_checker">• Détection ARB — basée sur le scanner ARB d’origine d’otaripper créé par Syed Insaf, avec une analyse multipartition robuste (table de hachage v8, ELF64 intégré, maximum parmi les partitions signées du bootloader) inspirée de OnePlus-antirollchecker par Bartixxx32 (github.com/Bartixxx32/OnePlus-antirollchecker) et d’arbextract par Jonas Salo (koaaN) (github.com/koaaN/arbextract).</string>
+    <string name="arb_credit_note">Basé sur le scanner ARB d’origine d’otaripper par Syed Insaf ; améliorations multipartition/v8/ELF64 inspirées de Bartixxx32/OnePlus-antirollchecker et Jonas Salo (koaaN)/arbextract.</string>
+    <string name="msg_arb_undetectable">Métadonnées ARB introuvables (inconnu — ne pas considérer comme sûr).</string>
+    <string name="msg_arb_result">ARB %1$d\n%2$s</string>
+    <string name="msg_arb_breakdown">Partitions analysées :\n%1$s</string>
+    <string name="arb_partition_line">• %1$s : ARB %2$d</string>
 </resources>

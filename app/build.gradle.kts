@@ -13,8 +13,8 @@ android {
         applicationId = "com.otaripper.android"
         minSdk = 29
         targetSdk = 36
-        versionCode = 16
-        versionName = "1.2.3"
+        versionCode = 17
+        versionName = "1.2.4-beta.1"
 
         ndk {
             abiFilters.add("arm64-v8a")

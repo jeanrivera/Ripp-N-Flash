@@ -85,7 +85,7 @@
     <string name="show_stats">समय/गति आँकड़े दिखाएँ</string>
     <string name="clean_folders">extracted_* फ़ोल्डरों को साफ़ करें</string>
     <string name="arb_scan_title">Qualcomm ARB स्कैन</string>
-    <string name="arb_scan_desc">OEM एंटी-रोलबैक मेटाडेटा के लिए बूटलोडर छवि, OTA .zip, payload.bin, EDL फ़ोल्डर या रिमोट URL को स्कैन करता है। किसी रूट की आवश्यकता नहीं.</string>
+    <string name="arb_scan_desc">OEM anti-rollback मेटाडेटा के लिए बूटलोडर इमेज, OTA .zip, payload.bin, factory ZIP, EDL फ़ोल्डर या HTTP URL स्कैन करता है। रूट आवश्यक नहीं है।</string>
     <string name="file_path_or_url">फ़ाइल पथ या URL</string>
     <string name="pick_file">फ़ाइल चुनें</string>
     <string name="scan">स्कैन करें</string>
@@ -94,7 +94,7 @@
     <string name="granted">प्रदान किया गया</string>
     <string name="not_granted">प्रदान नहीं किया गया</string>
     <string name="checking">जाँच हो रही है...</string>
-    <string name="device_arb_desc">सक्रिय स्लॉट के बूटलोडर विभाजन (xbl_config) को पढ़ता है और इस डिवाइस के वर्तमान एंटी-रोलबैक इंडेक्स की रिपोर्ट करने के लिए otaripper का ARB स्कैनर चलाता है। बूटलोडर विभाजन को पढ़ने के लिए रूट की आवश्यकता होती है।</string>
+    <string name="device_arb_desc">सक्रिय स्लॉट के हस्ताक्षरित बूटलोडर विभाजन (xbl_config, tz, xbl, abl, uefi, hyp, keymaster, xbl_ramdump) पढ़ता है और नए ELF हैश-टेबल लेआउट सहित मिला सबसे अधिक ARB इंडेक्स बताता है। रूट आवश्यक है।</string>
     <string name="ksu_root_hint">KernelSU Next पर Superuser/App Profile में Ripp-N-Flash के लिए Superuser सक्षम करें; Magisk/APatch पर रूट स्वीकृत करें।</string>
     <string name="grant_recheck_root">रूट एक्सेस प्रदान करें/पुनः जांचें</string>
     <string name="check_device_arb">डिवाइस ARB की जाँच करें</string>
@@ -250,8 +250,8 @@
     <string name="msg_select_arb_input">एक बूटलोडर छवि/ओटीए ज़िप/payload.bin चुनें या पथ/यूआरएल दर्ज करें।</string>
     <string name="msg_arb_ok">ARB स्कैन समाप्त हुआ.</string>
     <string name="msg_arb_failed">ARB स्कैन विफल (निकास कोड %1$d)।</string>
-    <string name="msg_device_arb_root">बूटलोडर ARB पार्टीशन (xbl_config) को पढ़ने के लिए रूट एक्सेस की आवश्यकता है। अपने रूट मैनेजर में Ripp-N-Flash के लिए Superuser सक्षम करें और ग्रांट/रीचेक रूट एक्सेस पर टैप करें।</string>
-    <string name="msg_device_arb_not_found">इस डिवाइस के बूटलोडर विभाजन पर ARB मेटाडेटा नहीं मिल सका। आप अभी भी उपरोक्त xbl_config छवि या OTA ज़िप को स्कैन कर सकते हैं।</string>
+    <string name="msg_device_arb_root">बूटलोडर विभाजन पढ़ने के लिए रूट एक्सेस आवश्यक है। अपने रूट मैनेजर में Ripp-N-Flash के लिए Superuser सक्षम करें और अनुमति दें / रूट पहुँच दोबारा जाँचें पर टैप करें।</string>
+    <string name="msg_device_arb_not_found">इस डिवाइस के बूटलोडर विभाजनों में पार्स करने योग्य ARB मेटाडेटा नहीं मिला। आप ऊपर बूटलोडर इमेज या OTA zip स्कैन कर सकते हैं।</string>
     <string name="msg_device_arb_failed">डिवाइस ARB स्कैन विफल: %1$s</string>
     <string name="msg_root_required_flasher">कर्नेल फ्लैशर क्रियाओं के लिए रूट एक्सेस आवश्यक है।</string>
     <string name="msg_another_flasher_job">एक अन्य कर्नेल फ्लैशर कार्य चल रहा है।</string>
@@ -311,10 +311,10 @@
     <string name="lang_arabic">العربية</string>
     <string name="lang_indonesian">Bahasa Indonesia</string>
     <string name="lang_traditional_chinese">繁體中文</string>
-    <string name="arb_scan_warning">नोट: नए OPPO/OnePlus फ़र्मवेयर में, xbl_config का ARB कर्नेल/TrustZone (RPMB) की अतिरिक्त रोलबैक सुरक्षा को नहीं दर्शा सकता है।</string>
+    <string name="arb_scan_warning">नोट: ARB हस्ताक्षरित बूटलोडर विभाजनों में मिले सबसे अधिक मान के रूप में बताया जाता है। कर्नेल-स्तरीय TrustZone/RPMB रोलबैक सुरक्षा इससे अधिक हो सकती है।</string>
     <string name="kernel_arb_detected_title">⚠ कर्नेल-स्तरीय ARB तंत्र का पता चला</string>
-    <string name="kernel_arb_detected_desc">यह फ़र्मवेयर TrustZone/RPMB के माध्यम से रोलबैक सुरक्षा भी लागू करता है (update_arb / qcom_scm_update_rollback_version)। ऊपर दिखाया गया ARB इंडेक्स केवल xbl_config का बूटलोडर ARB है; TrustZone/RPMB की रोलबैक सीमा Android से पढ़ी नहीं जा सकती और अधिक हो सकती है। केवल इस इंडेक्स के आधार पर डाउनग्रेड न करें।</string>
-    <string name="kernel_arb_not_detected">कर्नेल-स्तरीय ARB (TZ/RPMB): वर्तमान कर्नेल में नहीं मिला (ऊपर xbl_config ARB दिखाया गया है)।</string>
+    <string name="kernel_arb_detected_desc">ऊपर दिया ARB इंडेक्स हस्ताक्षरित बूटलोडर विभाजनों में मिला सबसे अधिक मान है; TrustZone/RPMB रोलबैक फ़्लोर Android से पढ़ा नहीं जा सकता और अधिक हो सकता है। केवल इस इंडेक्स के आधार पर डाउनग्रेड न करें।</string>
+    <string name="kernel_arb_not_detected">कर्नेल-स्तरीय ARB (TZ/RPMB): वर्तमान कर्नेल में नहीं मिला (बूटलोडर विभाजन ARB ऊपर दिखाया गया है)।</string>
     <string name="kernel_arb_evidence">पता लगाने का साधन: %1$s</string>
     <string name="notification_extracting">पार्टीशन निकाले जा रहे हैं…</string>
     <string name="notification_extracting_progress">निकाला जा रहा है… %1$s / %2$s (%3$d%%)</string>
@@ -394,4 +394,10 @@
     <string name="accent_hue">ह्यू</string>
     <string name="accent_saturation">संतृप्ति</string>
     <string name="accent_brightness">चमक</string>
+    <string name="credit_arb_checker">• ARB पहचान — Syed Insaf के otaripper मूल ARB स्कैनर पर आधारित, मज़बूत बहु-विभाजन पार्सिंग (हैश-टेबल v8, एम्बेडेड ELF64, हस्ताक्षरित बूटलोडर विभाजनों में अधिकतम) के साथ, Bartixxx32 के OnePlus-antirollchecker (github.com/Bartixxx32/OnePlus-antirollchecker) और Jonas Salo (koaaN) के arbextract (github.com/koaaN/arbextract) से प्रेरित।</string>
+    <string name="arb_credit_note">Syed Insaf के otaripper मूल ARB स्कैनर पर आधारित; बहु-विभाजन/v8/ELF64 सुधार Bartixxx32/OnePlus-antirollchecker और Jonas Salo (koaaN)/arbextract से प्रेरित।</string>
+    <string name="msg_arb_undetectable">ARB मेटाडेटा नहीं पहचाना जा सका (अज्ञात — इसे सुरक्षित न मानें)।</string>
+    <string name="msg_arb_result">ARB %1$d\n%2$s</string>
+    <string name="msg_arb_breakdown">पार्स किए गए विभाजन:\n%1$s</string>
+    <string name="arb_partition_line">• %1$s: ARB %2$d</string>
 </resources>

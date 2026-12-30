@@ -85,7 +85,7 @@
     <string name="show_stats">타이밍/속도 통계 표시</string>
     <string name="clean_folders">extracted_* 폴더 정리</string>
     <string name="arb_scan_title">Qualcomm ARB 스캔</string>
-    <string name="arb_scan_desc">OEM 롤백 방지 메타데이터에 대한 부트로더 이미지, OTA .zip, payload.bin, EDL 폴더 또는 원격 URL을 검사합니다. 루트가 필요하지 않습니다.</string>
+    <string name="arb_scan_desc">부트로더 이미지, OTA .zip, payload.bin, factory ZIP, EDL 폴더 또는 HTTP URL을 검사하여 OEM anti-rollback 메타데이터를 확인합니다. root가 필요하지 않습니다.</string>
     <string name="file_path_or_url">파일 경로 또는 URL</string>
     <string name="pick_file">파일 선택</string>
     <string name="scan">스캔</string>
@@ -94,7 +94,7 @@
     <string name="granted">승인됨</string>
     <string name="not_granted">부여되지 않음</string>
     <string name="checking">확인 중…</string>
-    <string name="device_arb_desc">활성 슬롯의 부트로더 파티션(xbl_config)을 읽고 otaripper의 ARB 스캐너를 실행하여 이 장치의 현재 롤백 방지 인덱스를 보고합니다. 부트로더 파티션을 읽으려면 루트가 필요합니다.</string>
+    <string name="device_arb_desc">활성 슬롯의 서명된 부트로더 파티션(xbl_config, tz, xbl, abl, uefi, hyp, keymaster, xbl_ramdump)을 읽고 최신 ELF 해시 테이블 레이아웃을 포함해 발견된 가장 높은 ARB 인덱스를 보고합니다. root가 필요합니다.</string>
     <string name="ksu_root_hint">KernelSU Next에서는 Superuser/App Profile의 Ripp-N-Flash에 대해 Superuser를 활성화합니다. Magisk/APatch에서 루트를 승인합니다.</string>
     <string name="grant_recheck_root">루트 액세스 권한 부여/재확인</string>
     <string name="check_device_arb">장치 ARB 확인</string>
@@ -250,8 +250,8 @@
     <string name="msg_select_arb_input">부트로더 이미지 / OTA zip / payload.bin를 선택하거나 경로/URL을 입력하세요.</string>
     <string name="msg_arb_ok">ARB 스캔이 완료되었습니다.</string>
     <string name="msg_arb_failed">ARB 스캔에 실패했습니다(종료 코드 %1$d).</string>
-    <string name="msg_device_arb_root">부트로더 ARB 파티션(xbl_config)을 읽으려면 루트 액세스가 필요합니다. 루트 관리자에서 Ripp-N-Flash용 Superuser를 활성화하고 루트 액세스 허용/재확인을 탭합니다.</string>
-    <string name="msg_device_arb_not_found">이 기기의 부트로더 파티션에서 ARB 메타데이터를 찾을 수 없습니다. 위의 xbl_config 이미지 또는 OTA zip을 계속 스캔할 수 있습니다.</string>
+    <string name="msg_device_arb_root">부트로더 파티션을 읽으려면 루트 액세스가 필요합니다. 루트 관리자에서 Ripp-N-Flash용 Superuser를 활성화하고 루트 액세스 허용/재확인을 탭하세요.</string>
+    <string name="msg_device_arb_not_found">이 기기의 부트로더 파티션에서 구문 분석 가능한 ARB 메타데이터를 찾지 못했습니다. 위에서 부트로더 이미지나 OTA zip을 계속 검사할 수 있습니다.</string>
     <string name="msg_device_arb_failed">장치 ARB 스캔 실패: %1$s</string>
     <string name="msg_root_required_flasher">Kernel Flasher 작업에는 루트 액세스가 필요합니다.</string>
     <string name="msg_another_flasher_job">다른 커널 플래셔 작업이 실행 중입니다.</string>
@@ -311,10 +311,10 @@
     <string name="lang_arabic">العربية</string>
     <string name="lang_indonesian">Bahasa Indonesia</string>
     <string name="lang_traditional_chinese">繁體中文</string>
-    <string name="arb_scan_warning">참고: 최신 OPPO/OnePlus 펌웨어에서는 xbl_config의 ARB가 커널/TrustZone(RPMB)의 추가 롤백 방지를 반영하지 않을 수 있습니다.</string>
+    <string name="arb_scan_warning">참고: ARB는 서명된 부트로더 파티션 전체에서 발견된 가장 높은 값으로 보고됩니다. 커널 수준 TrustZone/RPMB 롤백 보호는 더 높을 수 있습니다.</string>
     <string name="kernel_arb_detected_title">⚠ 커널 수준 ARB 메커니즘 감지됨</string>
-    <string name="kernel_arb_detected_desc">이 펌웨어는 TrustZone/RPMB를 통한 롤백 방지도 적용합니다(update_arb / qcom_scm_update_rollback_version). 위의 ARB 인덱스는 xbl_config의 부트로더 ARB일 뿐입니다. TrustZone/RPMB의 롤백 하한은 Android에서 읽을 수 없으며 더 높을 수 있습니다. 이 인덱스만 믿고 다운그레이드하지 마세요.</string>
-    <string name="kernel_arb_not_detected">커널 수준 ARB(TZ/RPMB): 현재 커널에서 감지되지 않음(위에 xbl_config ARB 표시).</string>
+    <string name="kernel_arb_detected_desc">위 ARB 인덱스는 서명된 부트로더 파티션에서 발견된 최댓값입니다. TrustZone/RPMB 롤백 하한은 Android에서 읽을 수 없으며 더 높을 수 있습니다. 이 인덱스만 믿고 다운그레이드하지 마세요.</string>
+    <string name="kernel_arb_not_detected">커널 수준 ARB(TZ/RPMB): 현재 커널에서 감지되지 않음(부트로더 파티션 ARB는 위에 표시).</string>
     <string name="kernel_arb_evidence">감지 경로: %1$s</string>
     <string name="notification_extracting">파티션 추출 중…</string>
     <string name="notification_extracting_progress">추출 중… %1$s / %2$s (%3$d%%)</string>
@@ -394,4 +394,10 @@
     <string name="accent_hue">색조</string>
     <string name="accent_saturation">채도</string>
     <string name="accent_brightness">명도</string>
+    <string name="credit_arb_checker">• ARB 감지 — Syed Insaf의 otaripper 원본 ARB 스캐너를 기반으로 하며, 견고한 다중 파티션 파싱(해시 테이블 v8, 내장 ELF64, 서명된 부트로더 파티션 전체 최댓값)은 Bartixxx32의 OnePlus-antirollchecker(github.com/Bartixxx32/OnePlus-antirollchecker)와 Jonas Salo(koaaN)의 arbextract(github.com/koaaN/arbextract)에서 영감을 받았습니다.</string>
+    <string name="arb_credit_note">Syed Insaf의 otaripper 원본 ARB 스캐너 기반; 다중 파티션/v8/ELF64 개선은 Bartixxx32/OnePlus-antirollchecker 및 Jonas Salo(koaaN)/arbextract에서 영감을 받았습니다.</string>
+    <string name="msg_arb_undetectable">ARB 메타데이터를 감지할 수 없습니다(알 수 없음 — 안전하다고 간주하지 마세요).</string>
+    <string name="msg_arb_result">ARB %1$d\n%2$s</string>
+    <string name="msg_arb_breakdown">분석된 파티션:\n%1$s</string>
+    <string name="arb_partition_line">• %1$s: ARB %2$d</string>
 </resources>

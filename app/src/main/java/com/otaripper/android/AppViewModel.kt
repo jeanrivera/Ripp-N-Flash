@@ -642,32 +642,60 @@ class AppViewModel(internal val app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private fun arbResultMessage(outcome: ArbInspector.ArbScanOutcome): String? {
+        val best = outcome.best ?: return null
+        val meta = best.metadata ?: return null
+        val main = s(
+            R.string.msg_arb_result,
+            meta.arb,
+            s(R.string.arb_details, meta.major.toString(), meta.minor.toString(), best.partition)
+        )
+        val parsedByPartition = LinkedHashMap<String, ArbInspector.ArbMetadata>()
+        for (result in outcome.results) {
+            val m = result.metadata ?: continue
+            val existing = parsedByPartition[result.partition]
+            if (existing == null || m.arb > existing.arb) parsedByPartition[result.partition] = m
+        }
+        if (parsedByPartition.size <= 1) return main
+        val ordered = parsedByPartition.entries.sortedBy { entry ->
+            val idx = ArbInspector.candidatePartitions.indexOf(entry.key)
+            if (idx < 0) Int.MAX_VALUE else idx
+        }
+        val lines = ordered.joinToString("\n") { (partition, m) ->
+            s(R.string.arb_partition_line, partition, m.arb)
+        }
+        return main + "\n\n" + s(R.string.msg_arb_breakdown, lines)
+    }
+
     fun runArbScan() {
         if (arbRunning) return
         val input = arbInput.trim()
         if (input.isEmpty()) { uiMessage = s(R.string.msg_select_arb_input); return }
-        val cwd = workingFolder.takeIf { it.isNotBlank() }?.let { File(it) }?.takeIf { it.isDirectory } ?: app.filesDir
         arbRunning = true
         arbProcess = null
         appendLog(_arbLog, "── Running ARB scan: $input")
         beginJob("Scanning ARB metadata") { cancelArbScan() }
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val code = OtaripperRunner.run(
+                val outcome = ArbScanner.scanInput(
                     context = app,
-                    args = listOf("arbscan", "-n", input),
-                    workingDir = cwd,
-                    onLine = { line -> appendLog(_arbLog, line) },
+                    input = input,
+                    cacheDir = app.cacheDir,
+                    log = { line -> appendLog(_arbLog, line) },
                     registerProcess = { arbProcess = it }
                 )
-                appendLog(_arbLog, "[exit code $code]")
+                appendLog(_arbLog, "[ARB scan ${if (outcome.completed) "finished" else "failed"}]")
                 onMain {
                     arbRunning = false
-                    if (code == 0) uiMessage = s(R.string.msg_arb_ok) else uiMessage = s(R.string.msg_arb_failed, code)
+                    when {
+                        !outcome.completed -> uiMessage = s(R.string.msg_arb_failed, outcome.exitCode)
+                        outcome.best != null -> uiMessage = arbResultMessage(outcome) ?: s(R.string.msg_arb_ok)
+                        else -> uiMessage = s(R.string.msg_arb_undetectable)
+                    }
                 }
             } catch (e: Throwable) {
                 appendLog(_arbLog, "ERROR: ${e.message}")
-                onMain { arbRunning = false }
+                onMain { arbRunning = false; uiMessage = s(R.string.msg_arb_failed, -1) }
             } finally {
                 arbProcess = null
                 endJob()
@@ -694,7 +722,6 @@ class AppViewModel(internal val app: Application) : AndroidViewModel(app) {
         appendLog(_arbLog, "── Checking device ARB on active slot")
         beginJob("Checking device ARB") { cancelArbScan() }
         viewModelScope.launch(Dispatchers.IO) {
-            var tmp: File? = null
             try {
                 val slotOut = RootShell.run("getprop ro.boot.slot_suffix", timeoutSeconds = 10, mountMaster = false).output
                 val slot = slotOut.lines().map { it.trim() }.firstOrNull { it.startsWith("_") }.orEmpty()
@@ -725,91 +752,20 @@ class AppViewModel(internal val app: Application) : AndroidViewModel(app) {
                         appendLog(_arbLog, "Kernel-level ARB not detected in current kernel.")
                     }
                 }
-                val candidates = LinkedHashSet<String>()
-                if (slot.isNotEmpty()) {
-                    candidates.add("/dev/block/by-name/xbl_config$slot")
-                    candidates.add("/dev/block/by-name/xbl$slot")
-                }
-                candidates.add("/dev/block/by-name/xbl_config")
-                candidates.add("/dev/block/by-name/xbl")
-                var foundArb: String? = null
-                var foundDetails: String? = null
-                for (dev in candidates) {
-                    val exists = RootShell.run("test -e ${RootShell.shellQuote(dev)}", timeoutSeconds = 10).code == 0
-                    if (!exists) continue
-                    onMain { appendLog(_arbLog, "Reading $dev …") }
-                    val f = File(app.cacheDir, "device_arb_scan.img")
-                    tmp = f
-                    if (f.exists()) f.delete()
-                    val proc = RootShell.openBinaryRead(dev)
-                    val errBuf = StringBuilder()
-                    val errThread = Thread {
-                        try {
-                            proc.errorStream.bufferedReader().use { br ->
-                                var line: String?
-                                while (br.readLine().also { line = it } != null) errBuf.append(line).append('\n')
-                            }
-                        } catch (_: Throwable) {}
-                    }
-                    errThread.start()
-                    try {
-                        proc.inputStream.use { input ->
-                            f.outputStream().use { output -> input.copyTo(output) }
-                        }
-                    } catch (e: Throwable) {
-                        try { proc.destroyForcibly() } catch (_: Throwable) {}
-                        onMain { appendLog(_arbLog, "Failed reading $dev: ${e.message}") }
-                        try { f.delete() } catch (_: Throwable) {}
-                        tmp = null
-                        continue
-                    }
-                    val code = proc.waitFor()
-                    errThread.join(1000)
-                    if (code != 0 || f.length() == 0L) {
-                        onMain { appendLog(_arbLog, "Could not read $dev (exit $code): ${errBuf.toString().trim()}") }
-                        try { f.delete() } catch (_: Throwable) {}
-                        tmp = null
-                        continue
-                    }
-                    val outLines = ArrayList<String>()
-                    val rc = OtaripperRunner.run(
-                        context = app,
-                        args = listOf("arbscan", "-n", f.absolutePath),
-                        workingDir = app.cacheDir,
-                        onLine = { line ->
-                            synchronized(outLines) { outLines.add(line) }
-                            appendLog(_arbLog, line)
-                        },
-                        registerProcess = { arbProcess = it }
-                    )
-                    appendLog(_arbLog, "[arbscan exit $rc]")
-                    if (rc == 0) {
-                        val full = synchronized(outLines) { outLines.joinToString("\n") }
-                        val arb = Regex("ARB Index\\s*:\\s*(\\d+)").find(full)?.groupValues?.get(1)
-                        val major = Regex("Major Version\\s*:\\s*(\\d+)").find(full)?.groupValues?.get(1)
-                        val minor = Regex("Minor Version\\s*:\\s*(\\d+)").find(full)?.groupValues?.get(1)
-                        if (arb != null) {
-                            foundArb = arb
-                            foundDetails = s(R.string.arb_details, major ?: "?", minor ?: "?", dev.substringAfterLast('/'))
-                            try { f.delete() } catch (_: Throwable) {}
-                            tmp = null
-                            break
-                        }
-                    }
-                    try { f.delete() } catch (_: Throwable) {}
-                    tmp = null
-                }
-                val arb = foundArb
-                val det = foundDetails
+
+                val outcome = ArbScanner.scanDevice(slot) { line -> appendLog(_arbLog, line) }
+                val best = outcome.best
+                val meta = best?.metadata
                 onMain {
-                    if (arb != null) {
-                        deviceArbSummary = "ARB $arb"
-                        deviceArbDetails = det
-                        appendLog(_arbLog, "✔ Device ARB index: $arb (${det ?: ""})")
+                    if (best != null && meta != null) {
+                        deviceArbSummary = "ARB ${meta.arb}"
+                        deviceArbDetails = s(R.string.arb_details, meta.major.toString(), meta.minor.toString(), best.partition)
+                        appendLog(_arbLog, "✔ Device ARB index: ${meta.arb} (Major ${meta.major} • Minor ${meta.minor} • source: ${best.partition})")
+                        uiMessage = arbResultMessage(outcome)
                     } else {
                         deviceArbSummary = null
                         deviceArbDetails = null
-                        appendLog(_arbLog, "ARB metadata not found in this device's bootloader partitions.")
+                        appendLog(_arbLog, "No parseable ARB metadata found in this device's bootloader partitions (unknown — do not treat as safe).")
                         uiMessage = s(R.string.msg_device_arb_not_found)
                     }
                     arbRunning = false
@@ -818,7 +774,6 @@ class AppViewModel(internal val app: Application) : AndroidViewModel(app) {
                 appendLog(_arbLog, "ERROR: ${e.message}")
                 onMain { arbRunning = false; uiMessage = s(R.string.msg_device_arb_failed, e.message ?: "") }
             } finally {
-                try { tmp?.delete() } catch (_: Throwable) {}
                 arbProcess = null
                 endJob()
             }

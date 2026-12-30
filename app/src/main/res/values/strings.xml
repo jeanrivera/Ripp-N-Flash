@@ -85,7 +85,7 @@
     <string name="show_stats">Show timing / speed stats</string>
     <string name="clean_folders">Clean extracted_* folders</string>
     <string name="arb_scan_title">Qualcomm ARB Scan</string>
-    <string name="arb_scan_desc">Scans a bootloader image, OTA .zip, payload.bin, EDL folder, or remote URL for OEM anti-rollback metadata. No root required.</string>
+    <string name="arb_scan_desc">Scans a bootloader image, OTA .zip, payload.bin, factory ZIP, EDL folder, or HTTP URL for OEM anti-rollback metadata. No root required.</string>
     <string name="file_path_or_url">File path or URL</string>
     <string name="pick_file">Pick File</string>
     <string name="scan">Scan</string>
@@ -94,7 +94,7 @@
     <string name="granted">Granted</string>
     <string name="not_granted">Not granted</string>
     <string name="checking">Checking…</string>
-    <string name="device_arb_desc">Reads the active slot\'s bootloader partition (xbl_config) and runs otaripper\'s ARB scanner to report this device\'s current anti-rollback index. Reading bootloader partitions requires root.</string>
+    <string name="device_arb_desc">Reads signed bootloader partitions (xbl_config, tz, xbl, abl, uefi, hyp, keymaster, xbl_ramdump) for the active slot and reports the highest ARB index found, including newer ELF hash-table layouts. Requires root.</string>
     <string name="ksu_root_hint">On KernelSU Next enable Superuser for Ripp-N-Flash in Superuser/App Profile; on Magisk/APatch approve root.</string>
     <string name="grant_recheck_root">Grant / Recheck Root Access</string>
     <string name="check_device_arb">Check Device ARB</string>
@@ -250,8 +250,8 @@
     <string name="msg_select_arb_input">Select a bootloader image / OTA zip / payload.bin or enter a path/URL.</string>
     <string name="msg_arb_ok">ARB scan finished.</string>
     <string name="msg_arb_failed">ARB scan failed (exit %1$d).</string>
-    <string name="msg_device_arb_root">Root access is required to read the bootloader ARB partition (xbl_config). Enable Superuser for Ripp-N-Flash in your root manager and tap Grant / Recheck Root Access.</string>
-    <string name="msg_device_arb_not_found">Could not find ARB metadata on this device\'s bootloader partitions. You can still scan an xbl_config image or OTA zip above.</string>
+    <string name="msg_device_arb_root">Root access is required to read the bootloader partitions. Enable Superuser for Ripp-N-Flash in your root manager and tap Grant / Recheck Root Access.</string>
+    <string name="msg_device_arb_not_found">Could not find parseable ARB metadata on this device\'s bootloader partitions. You can still scan a bootloader image or OTA zip above.</string>
     <string name="msg_device_arb_failed">Device ARB scan failed: %1$s</string>
     <string name="msg_root_required_flasher">Root access is required for Kernel Flasher actions.</string>
     <string name="msg_another_flasher_job">Another Kernel Flasher job is running.</string>
@@ -311,10 +311,10 @@
     <string name="lang_arabic">العربية</string>
     <string name="lang_indonesian">Bahasa Indonesia</string>
     <string name="lang_traditional_chinese">繁體中文</string>
-    <string name="arb_scan_warning">Note: on newer OPPO/OnePlus firmware, xbl_config ARB may not reflect additional kernel/TrustZone (RPMB) rollback protection.</string>
+    <string name="arb_scan_warning">Note: ARB is reported as the highest value found across signed bootloader partitions. Kernel-level TrustZone/RPMB rollback protection may still be higher.</string>
     <string name="kernel_arb_detected_title">⚠ Kernel-level ARB mechanism detected</string>
-    <string name="kernel_arb_detected_desc">This firmware also enforces rollback via TrustZone/RPMB (update_arb / qcom_scm_update_rollback_version). The ARB index above is only the xbl_config bootloader ARB; the TrustZone/RPMB rollback floor cannot be read from Android and may be higher. Do not downgrade based only on this index.</string>
-    <string name="kernel_arb_not_detected">Kernel-level ARB (TZ/RPMB): not detected in current kernel (xbl_config ARB shown above).</string>
+    <string name="kernel_arb_detected_desc">The ARB index above is the highest found in the signed bootloader partitions; the TrustZone/RPMB rollback floor cannot be read from Android and may be higher. Do not downgrade based only on this index.</string>
+    <string name="kernel_arb_not_detected">Kernel-level ARB (TZ/RPMB): not detected in current kernel (bootloader partition ARB shown above).</string>
     <string name="kernel_arb_evidence">Detected via: %1$s</string>
     <string name="notification_extracting">Extracting partitions…</string>
     <string name="notification_extracting_progress">Extracting… %1$s / %2$s (%3$d%%)</string>
@@ -394,4 +394,10 @@
     <string name="accent_hue">Hue</string>
     <string name="accent_saturation">Saturation</string>
     <string name="accent_brightness">Brightness</string>
+    <string name="credit_arb_checker">• ARB detection — built on otaripper\'s original ARB scanner by Syed Insaf, with robust multi-partition parsing (hash-table v8, embedded ELF64, max across signed bootloader partitions) inspired by Bartixxx32\'s OnePlus-antirollchecker (github.com/Bartixxx32/OnePlus-antirollchecker) and Jonas Salo\'s (koaaN) arbextract (github.com/koaaN/arbextract).</string>
+    <string name="arb_credit_note">Built on Syed Insaf\'s original otaripper ARB scanner; multi-partition/v8/ELF64 enhancements inspired by Bartixxx32/OnePlus-antirollchecker and Jonas Salo (koaaN)/arbextract.</string>
+    <string name="msg_arb_undetectable">ARB metadata could not be detected (unknown — do not treat as safe).</string>
+    <string name="msg_arb_result">ARB %1$d\n%2$s</string>
+    <string name="msg_arb_breakdown">Parsed partitions:\n%1$s</string>
+    <string name="arb_partition_line">• %1$s: ARB %2$d</string>
 </resources>

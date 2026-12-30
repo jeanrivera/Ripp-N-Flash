@@ -1099,6 +1099,11 @@ private fun ArbScreen(vm: AppViewModel) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error
             )
+            Text(
+                stringResource(R.string.arb_credit_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             OutlinedTextField(
                 value = vm.arbInput,
                 onValueChange = vm::updateArbInput,
@@ -1243,6 +1248,7 @@ private fun UpdatesScreen(vm: AppViewModel) {
             HorizontalDivider()
             Text(stringResource(R.string.credits), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
             Text(stringResource(R.string.credit_otaripper), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.credit_arb_checker), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.credit_kernelflasher), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.credit_anykernel), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.credit_components), style = MaterialTheme.typography.bodySmall)

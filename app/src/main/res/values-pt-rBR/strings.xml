@@ -85,7 +85,7 @@
     <string name="show_stats">Mostrar estatísticas de tempo/velocidade</string>
     <string name="clean_folders">Limpar pastas extracted_*</string>
     <string name="arb_scan_title">Varredura ARB Qualcomm</string>
-    <string name="arb_scan_desc">Verifica uma imagem do bootloader, OTA .zip, payload.bin, pasta EDL ou URL remoto em busca de metadados anti-reversão OEM. Não é necessária raiz.</string>
+    <string name="arb_scan_desc">Verifica uma imagem de bootloader, OTA .zip, payload.bin, factory ZIP, pasta EDL ou URL HTTP em busca de metadados OEM anti-rollback. Não requer root.</string>
     <string name="file_path_or_url">Caminho do arquivo ou URL</string>
     <string name="pick_file">Escolher arquivo</string>
     <string name="scan">Escanear</string>
@@ -94,7 +94,7 @@
     <string name="granted">Concedido</string>
     <string name="not_granted">Não concedido</string>
     <string name="checking">Verificando…</string>
-    <string name="device_arb_desc">Lê a partição do bootloader do slot ativo (xbl_config) e executa o scanner ARB do otaripper para relatar o índice anti-reversão atual deste dispositivo. A leitura de partições do bootloader requer root.</string>
+    <string name="device_arb_desc">Lê as partições assinadas do bootloader (xbl_config, tz, xbl, abl, uefi, hyp, keymaster, xbl_ramdump) do slot ativo e informa o maior índice ARB encontrado, incluindo os formatos ELF de tabela hash mais novos. Requer root.</string>
     <string name="ksu_root_hint">Em KernelSU Next habilite Superuser para Ripp-N-Flash em Superuser/App Profile; em Magisk/APatch aprovar root.</string>
     <string name="grant_recheck_root">Conceder/verificar novamente acesso root</string>
     <string name="check_device_arb">Verifique o dispositivo ARB</string>
@@ -250,8 +250,8 @@
     <string name="msg_select_arb_input">Selecione uma imagem do bootloader/OTA zip/payload.bin ou insira um caminho/URL.</string>
     <string name="msg_arb_ok">Varredura ARB concluída.</string>
     <string name="msg_arb_failed">Falha na varredura ARB (código de saída %1$d).</string>
-    <string name="msg_device_arb_root">O acesso root é necessário para ler a partição ARB do bootloader (xbl_config). Habilite Superuser para Ripp-N-Flash em seu gerenciador raiz e toque em Conceder/Verificar novamente acesso root.</string>
-    <string name="msg_device_arb_not_found">Não foi possível encontrar metadados ARB nas partições do bootloader deste dispositivo. Você ainda pode digitalizar uma imagem xbl_config ou zip OTA acima.</string>
+    <string name="msg_device_arb_root">O acesso root é necessário para ler as partições do bootloader. Habilite Superuser para Ripp-N-Flash no seu gerenciador root e toque em Conceder/Verificar novamente acesso root.</string>
+    <string name="msg_device_arb_not_found">Não foram encontrados metadados ARB analisáveis nas partições do bootloader. Você ainda pode verificar uma imagem de bootloader ou zip OTA acima.</string>
     <string name="msg_device_arb_failed">Falha na verificação ARB do dispositivo: %1$s</string>
     <string name="msg_root_required_flasher">O acesso root é necessário para ações do Kernel Flasher.</string>
     <string name="msg_another_flasher_job">Outro trabalho do Kernel Flasher está em execução.</string>
@@ -311,10 +311,10 @@
     <string name="lang_arabic">العربية</string>
     <string name="lang_indonesian">Bahasa Indonesia</string>
     <string name="lang_traditional_chinese">繁體中文</string>
-    <string name="arb_scan_warning">Nota: em firmware OPPO/OnePlus mais recente, o ARB do xbl_config pode não refletir proteção adicional contra rollback no kernel/TrustZone (RPMB).</string>
+    <string name="arb_scan_warning">Nota: o ARB é informado como o maior valor encontrado entre as partições assinadas do bootloader. A proteção de rollback TrustZone/RPMB no kernel ainda pode ser maior.</string>
     <string name="kernel_arb_detected_title">⚠ Mecanismo ARB em nível de kernel detectado</string>
-    <string name="kernel_arb_detected_desc">Este firmware também aplica proteção contra rollback via TrustZone/RPMB (update_arb / qcom_scm_update_rollback_version). O índice ARB acima é apenas o ARB do bootloader no xbl_config; o limite de rollback do TrustZone/RPMB não pode ser lido pelo Android e pode ser maior. Não faça downgrade baseando-se apenas neste índice.</string>
-    <string name="kernel_arb_not_detected">ARB em nível de kernel (TZ/RPMB): não detectado no kernel atual (ARB do xbl_config mostrado acima).</string>
+    <string name="kernel_arb_detected_desc">O índice ARB acima é o maior encontrado nas partições assinadas do bootloader; o limite de rollback TrustZone/RPMB não pode ser lido pelo Android e pode ser maior. Não faça downgrade baseando-se apenas neste índice.</string>
+    <string name="kernel_arb_not_detected">ARB no nível do kernel (TZ/RPMB): não detectado no kernel atual (ARB da partição do bootloader exibido acima).</string>
     <string name="kernel_arb_evidence">Detectado via: %1$s</string>
     <string name="notification_extracting">Extraindo partições…</string>
     <string name="notification_extracting_progress">Extraindo… %1$s / %2$s (%3$d%%)</string>
@@ -394,4 +394,10 @@
     <string name="accent_hue">Matiz</string>
     <string name="accent_saturation">Saturação</string>
     <string name="accent_brightness">Brilho</string>
+    <string name="credit_arb_checker">• Detecção de ARB — baseada no scanner ARB original do otaripper de Syed Insaf, com análise robusta de múltiplas partições (tabela hash v8, ELF64 incorporado, máximo entre partições assinadas do bootloader) inspirada no OnePlus-antirollchecker de Bartixxx32 (github.com/Bartixxx32/OnePlus-antirollchecker) e no arbextract de Jonas Salo (koaaN) (github.com/koaaN/arbextract).</string>
+    <string name="arb_credit_note">Baseado no scanner ARB original do otaripper de Syed Insaf; melhorias de múltiplas partições/v8/ELF64 inspiradas em Bartixxx32/OnePlus-antirollchecker e Jonas Salo (koaaN)/arbextract.</string>
+    <string name="msg_arb_undetectable">Não foi possível detectar os metadados ARB (desconhecido — não trate como seguro).</string>
+    <string name="msg_arb_result">ARB %1$d\n%2$s</string>
+    <string name="msg_arb_breakdown">Partições analisadas:\n%1$s</string>
+    <string name="arb_partition_line">• %1$s: ARB %2$d</string>
 </resources>

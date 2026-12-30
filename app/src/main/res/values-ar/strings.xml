@@ -85,7 +85,7 @@
     <string name="show_stats">عرض إحصائيات التوقيت / السرعة</string>
     <string name="clean_folders">تنظيف مجلدات extracted_*</string>
     <string name="arb_scan_title">مسح Qualcomm ARB</string>
-    <string name="arb_scan_desc">يقوم بمسح صورة أداة تحميل التشغيل، أو OTA .zip، أو payload.bin، أو مجلد EDL، أو عنوان URL البعيد لبيانات التعريف المضادة للتراجع عن OEM. لا يوجد جذر مطلوب.</string>
+    <string name="arb_scan_desc">يفحص صورة أداة تحميل التشغيل أو OTA .zip أو payload.bin أو factory ZIP أو مجلد EDL أو عنوان URL HTTP بحثًا عن بيانات OEM anti-rollback. لا يتطلب صلاحيات Root.</string>
     <string name="file_path_or_url">مسار الملف أو عنوان URL</string>
     <string name="pick_file">اختر ملف</string>
     <string name="scan">مسح</string>
@@ -94,7 +94,7 @@
     <string name="granted">منح</string>
     <string name="not_granted">غير ممنوحة</string>
     <string name="checking">جارٍ التحقق…</string>
-    <string name="device_arb_desc">يقرأ قسم أداة تحميل التشغيل الخاص بالفتحة النشطة (xbl_config) ويقوم بتشغيل الماسح الضوئي ARB الخاص بـ otaripper للإبلاغ عن فهرس منع التراجع الحالي لهذا الجهاز. قراءة أقسام أداة تحميل التشغيل تتطلب الجذر.</string>
+    <string name="device_arb_desc">يقرأ أقسام أداة تحميل التشغيل الموقّعة (xbl_config، tz، xbl، abl، uefi، hyp، keymaster، xbl_ramdump) للفتحة النشطة ويعرض أعلى فهرس ARB تم العثور عليه، بما في ذلك تخطيطات جدول تجزئة ELF الأحدث. يتطلب Root.</string>
     <string name="ksu_root_hint">في KernelSU Next، قم بتمكين Superuser لـ Ripp-N-Flash في Superuser/App Profile؛ على Magisk/APatch الموافقة على الجذر.</string>
     <string name="grant_recheck_root">منح / إعادة فحص الوصول إلى الجذر</string>
     <string name="check_device_arb">تحقق من جهاز ARB</string>
@@ -250,8 +250,8 @@
     <string name="msg_select_arb_input">حدد صورة أداة تحميل التشغيل / OTA zip / payload.bin أو أدخل المسار/عنوان URL.</string>
     <string name="msg_arb_ok">انتهى فحص ARB.</string>
     <string name="msg_arb_failed">فشل فحص ARB (رمز الخروج %1$d).</string>
-    <string name="msg_device_arb_root">مطلوب الوصول إلى الجذر لقراءة قسم ARB الخاص بمحمل التشغيل (xbl_config). قم بتمكين Superuser لـ Ripp-N-Flash في مدير الجذر الخاص بك وانقر فوق Grant / Recheck Root Access.</string>
-    <string name="msg_device_arb_not_found">تعذر العثور على بيانات تعريف ARB على أقسام أداة تحميل التشغيل لهذا الجهاز. لا يزال بإمكانك مسح صورة xbl_config أو ملف OTA المضغوط أعلاه.</string>
+    <string name="msg_device_arb_root">مطلوب صلاحية Root لقراءة أقسام أداة تحميل التشغيل. فعّل Superuser لـ Ripp-N-Flash في مدير Root ثم اضغط على منح / إعادة فحص وصول Root.</string>
+    <string name="msg_device_arb_not_found">لم يتم العثور على بيانات ARB قابلة للتحليل في أقسام أداة تحميل التشغيل لهذا الجهاز. لا يزال بإمكانك فحص صورة أداة تحميل التشغيل أو ملف OTA zip أعلاه.</string>
     <string name="msg_device_arb_failed">فشل فحص ARB للجهاز: %1$s</string>
     <string name="msg_root_required_flasher">مطلوب الوصول إلى الجذر لإجراءات Kernel Flasher.</string>
     <string name="msg_another_flasher_job">هناك مهمة أخرى لـ Kernel Flasher قيد التشغيل.</string>
@@ -311,10 +311,10 @@
     <string name="lang_arabic">العربية</string>
     <string name="lang_indonesian">Bahasa Indonesia</string>
     <string name="lang_traditional_chinese">繁體中文</string>
-    <string name="arb_scan_warning">ملاحظة: في برامج OPPO/OnePlus الثابتة الأحدث، قد لا يعكس ARB في xbl_config حماية إضافية من التراجع على مستوى النواة/TrustZone (RPMB).</string>
+    <string name="arb_scan_warning">ملاحظة: يتم الإبلاغ عن ARB كأعلى قيمة موجودة عبر أقسام أداة تحميل التشغيل الموقّعة. قد تكون حماية التراجع TrustZone/RPMB على مستوى النواة أعلى.</string>
     <string name="kernel_arb_detected_title">⚠ تم اكتشاف آلية ARB على مستوى النواة</string>
-    <string name="kernel_arb_detected_desc">يفرض هذا البرنامج الثابت أيضًا الحماية من التراجع عبر TrustZone/RPMB (update_arb / qcom_scm_update_rollback_version). مؤشر ARB أعلاه هو فقط ARB لمحمل الإقلاع من xbl_config؛ لا يمكن قراءة حد التراجع في TrustZone/RPMB من Android وقد يكون أعلى. لا تقم بالتخفيض بناءً على هذا المؤشر فقط.</string>
-    <string name="kernel_arb_not_detected">ARB على مستوى النواة (TZ/RPMB): لم يتم اكتشافه في النواة الحالية (يظهر ARB من xbl_config أعلاه).</string>
+    <string name="kernel_arb_detected_desc">فهرس ARB أعلاه هو الأعلى الموجود في أقسام أداة تحميل التشغيل الموقّعة؛ لا يمكن قراءة الحد الأدنى للتراجع في TrustZone/RPMB من Android وقد يكون أعلى. لا تُجرِ تخفيض الإصدار بناءً على هذا الفهرس فقط.</string>
+    <string name="kernel_arb_not_detected">ARB على مستوى النواة (TZ/RPMB): لم يتم اكتشافه في النواة الحالية (يظهر ARB قسم أداة تحميل التشغيل أعلاه).</string>
     <string name="kernel_arb_evidence">تم الاكتشاف عبر: %1$s</string>
     <string name="notification_extracting">جارٍ استخراج الأقسام…</string>
     <string name="notification_extracting_progress">جارٍ الاستخراج… %1$s / %2$s (%3$d%%)</string>
@@ -394,4 +394,10 @@
     <string name="accent_hue">درجة اللون</string>
     <string name="accent_saturation">التشبع</string>
     <string name="accent_brightness">السطوع</string>
+    <string name="credit_arb_checker">• اكتشاف ARB — مبني على ماسح ARB الأصلي في otaripper من Syed Insaf، مع تحليل قوي متعدد الأقسام (جدول تجزئة v8، ELF64 المضمّن، الحد الأقصى عبر أقسام أداة تحميل التشغيل الموقّعة) مستوحى من OnePlus-antirollchecker من Bartixxx32 (github.com/Bartixxx32/OnePlus-antirollchecker) وarbextract من Jonas Salo (koaaN) (github.com/koaaN/arbextract).</string>
+    <string name="arb_credit_note">مبني على ماسح ARB الأصلي في otaripper من Syed Insaf؛ تحسينات الأقسام المتعددة/v8/ELF64 مستوحاة من Bartixxx32/OnePlus-antirollchecker وJonas Salo (koaaN)/arbextract.</string>
+    <string name="msg_arb_undetectable">تعذّر اكتشاف بيانات ARB (غير معروف — لا تعتبره آمنًا).</string>
+    <string name="msg_arb_result">ARB %1$d\n%2$s</string>
+    <string name="msg_arb_breakdown">الأقسام التي تم تحليلها:\n%1$s</string>
+    <string name="arb_partition_line">• %1$s: ARB %2$d</string>
 </resources>

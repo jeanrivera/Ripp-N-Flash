@@ -85,7 +85,7 @@
     <string name="show_stats">Показывать время и скорость</string>
     <string name="clean_folders">Удалить папки extracted_*</string>
     <string name="arb_scan_title">Qualcomm ARB-скан</string>
-    <string name="arb_scan_desc">Сканирует образ загрузчика, OTA .zip, payload.bin, папку EDL или URL на наличие метаданных OEM anti-rollback. Root не требуется.</string>
+    <string name="arb_scan_desc">Сканирует образ загрузчика, OTA .zip, payload.bin, factory ZIP, папку EDL или HTTP-URL на наличие метаданных OEM anti-rollback. Root не требуется.</string>
     <string name="file_path_or_url">Путь к файлу или URL</string>
     <string name="pick_file">Выбрать файл</string>
     <string name="scan">Сканировать</string>
@@ -94,7 +94,7 @@
     <string name="granted">Предоставлен</string>
     <string name="not_granted">Не предоставлен</string>
     <string name="checking">Проверка…</string>
-    <string name="device_arb_desc">Читает раздел загрузчика активного слота (xbl_config) и запускает ARB-сканер otaripper, чтобы показать текущий индекс anti-rollback устройства. Для чтения разделов загрузчика нужен root.</string>
+    <string name="device_arb_desc">Читает подписанные разделы загрузчика (xbl_config, tz, xbl, abl, uefi, hyp, keymaster, xbl_ramdump) активного слота и показывает максимальный найденный индекс ARB, включая новые форматы ELF-таблиц. Требуется root.</string>
     <string name="ksu_root_hint">В KernelSU Next включите Superuser для Ripp-N-Flash в разделе Superuser/App Profile; в Magisk/APatch подтвердите запрос root.</string>
     <string name="grant_recheck_root">Предоставить / проверить root</string>
     <string name="check_device_arb">Проверить ARB устройства</string>
@@ -250,8 +250,8 @@
     <string name="msg_select_arb_input">Выберите образ загрузчика / OTA zip / payload.bin или введите путь/URL.</string>
     <string name="msg_arb_ok">ARB-сканирование завершено.</string>
     <string name="msg_arb_failed">Ошибка ARB-сканирования (код %1$d).</string>
-    <string name="msg_device_arb_root">Для чтения раздела ARB загрузчика (xbl_config) нужен root. Включите Superuser для Ripp-N-Flash в root-менеджере и нажмите «Предоставить / проверить root».</string>
-    <string name="msg_device_arb_not_found">Не удалось найти метаданные ARB в разделах загрузчика устройства. Можно просканировать образ xbl_config или OTA zip выше.</string>
+    <string name="msg_device_arb_root">Для чтения разделов загрузчика нужен root. Включите Superuser для Ripp-N-Flash в root-менеджере и нажмите «Предоставить / проверить root».</string>
+    <string name="msg_device_arb_not_found">Не удалось найти разбираемые метаданные ARB в разделах загрузчика устройства. Вы всё ещё можете просканировать образ загрузчика или OTA zip выше.</string>
     <string name="msg_device_arb_failed">Ошибка ARB-сканирования устройства: %1$s</string>
     <string name="msg_root_required_flasher">Для действий Kernel Flasher требуется root-доступ.</string>
     <string name="msg_another_flasher_job">Уже выполняется другая задача Kernel Flasher.</string>
@@ -311,10 +311,10 @@
     <string name="lang_arabic">العربية</string>
     <string name="lang_indonesian">Bahasa Indonesia</string>
     <string name="lang_traditional_chinese">繁體中文</string>
-    <string name="arb_scan_warning">Примечание: на более новых прошивках OPPO/OnePlus ARB из xbl_config может не отражать дополнительную защиту от отката на уровне ядра/TrustZone (RPMB).</string>
+    <string name="arb_scan_warning">Примечание: ARB — это максимальное значение, найденное среди подписанных разделов загрузчика. Защита от отката TrustZone/RPMB на уровне ядра может быть выше.</string>
     <string name="kernel_arb_detected_title">⚠ Обнаружен механизм ARB на уровне ядра</string>
-    <string name="kernel_arb_detected_desc">Эта прошивка также применяет защиту от отката через TrustZone/RPMB (update_arb / qcom_scm_update_rollback_version). Индекс ARB выше — это только ARB загрузчика из xbl_config; порог отката TrustZone/RPMB невозможно прочитать из Android, и он может быть выше. Не понижайте версию, полагаясь только на этот индекс.</string>
-    <string name="kernel_arb_not_detected">ARB уровня ядра (TZ/RPMB): в текущем ядре не обнаружен (выше показан ARB из xbl_config).</string>
+    <string name="kernel_arb_detected_desc">Индекс ARB выше — максимальный, найденный в подписанных разделах загрузчика; минимальная версия отката TrustZone/RPMB недоступна из Android и может быть выше. Не понижайте версию, полагаясь только на этот индекс.</string>
+    <string name="kernel_arb_not_detected">ARB на уровне ядра (TZ/RPMB): не обнаружен в текущем ядре (ARB раздела загрузчика показан выше).</string>
     <string name="kernel_arb_evidence">Обнаружено через: %1$s</string>
     <string name="notification_extracting">Извлечение разделов…</string>
     <string name="notification_extracting_progress">Извлечение… %1$s / %2$s (%3$d%%)</string>
@@ -394,4 +394,10 @@
     <string name="accent_hue">Оттенок</string>
     <string name="accent_saturation">Насыщенность</string>
     <string name="accent_brightness">Яркость</string>
+    <string name="credit_arb_checker">• Обнаружение ARB — на основе оригинального ARB-сканера otaripper от Syed Insaf, с устойчивым многопроцедурным разбором (таблица хешей v8, встроенный ELF64, максимум по подписанным разделам загрузчика) по идеям OnePlus-antirollchecker от Bartixxx32 (github.com/Bartixxx32/OnePlus-antirollchecker) и arbextract от Jonas Salo (koaaN) (github.com/koaaN/arbextract).</string>
+    <string name="arb_credit_note">На основе оригинального ARB-сканера otaripper от Syed Insaf; улучшения multi-partition/v8/ELF64 по мотивам Bartixxx32/OnePlus-antirollchecker и Jonas Salo (koaaN)/arbextract.</string>
+    <string name="msg_arb_undetectable">Метаданные ARB не обнаружены (неизвестно — не считайте устройство безопасным).</string>
+    <string name="msg_arb_result">ARB %1$d\n%2$s</string>
+    <string name="msg_arb_breakdown">Разобранные разделы:\n%1$s</string>
+    <string name="arb_partition_line">• %1$s: ARB %2$d</string>
 </resources>

@@ -6,12 +6,12 @@ Android app combining **otaripper** (Rust OTA extractor) with **KernelFlasher** 
 
 - **Package:** `com.otaripper.android`
 - **App name:** Ripp-N-Flash
-- **Version:** 1.2.3 (build 16)
+- **Version:** 1.2.4-beta.1 (build 17)
 - **Min SDK:** 29 (Android 10), **Target/Compile SDK:** 36
 - **ABI:** arm64-v8a
 - **GitHub:** https://github.com/jeanrivera/Ripp-N-Flash
 - **XDA thread:** https://xdaforums.com/t/app-ripp-n-flash-full-ota-extractor-kernel-flasher-backup-root-patcher-arb-scanner.4814004/
-- **Release APK:** [Ripp-N-Flash latest release](https://github.com/jeanrivera/Ripp-N-Flash/releases/latest) (asset `Ripp-N-Flash-1.2.3-release.apk`)
+- **Release APK:** [Ripp-N-Flash latest release](https://github.com/jeanrivera/Ripp-N-Flash/releases/latest) (asset `Ripp-N-Flash-1.2.4-beta.1-release.apk`)
 
 ## Features
 
@@ -22,8 +22,8 @@ Android app combining **otaripper** (Rust OTA extractor) with **KernelFlasher** 
 - Shows total selected size, free space on the Working Folder storage and warns/blocks if there is not enough space.
 - Options: selective extraction, threads, `--strict`, `--no-verify`, `--print-hash`, `--sanity`, `--stats`, no auto-open, clean `extracted_*` folders.
 - Pipelined SHA-256 verification, zstd/xz(BCJ)/bzip2, zero-copy mmap, NEON, cancellation, transactional cleanup (from otaripper 3.8.0).
-- **ARB Scan:** Qualcomm OEM anti-rollback metadata from bootloader image, OTA zip, payload.bin, EDL folder, or URL.
-- **This Device ARB:** root-gated check that reads the active slot's bootloader partition (`xbl_config`) and reports the current device ARB index (e.g., `ARB 1`, Major/Minor) using otaripper's arbscan.
+- **ARB Scan:** robust Qualcomm OEM anti-rollback metadata detection across signed bootloader partitions (`xbl_config`, `tz`, `xbl`, `abl`, `uefi`, `hyp`, `keymaster`, `xbl_ramdump`) for bootloader images, OTA zip, payload.bin, factory ZIP, EDL folder, or URL. Supports newer ELF hash-table v8 layouts and embedded ELF64 images, reporting the highest ARB found (inspired by Bartixxx32/OnePlus-antirollchecker and Jonas Salo/koaaN arbextract).
+- **This Device ARB:** root-gated check that reads the active slot's signed bootloader partitions (starting with `xbl_config` and `tz`) and reports the highest parseable ARB index found (e.g., `ARB 1`, Major/Minor), including newer v8/embedded-ELF layouts.
 - Foreground service + wake lock keep long jobs alive with screen off.
 - **Live extraction notification:** shows current status and a progress bar while extracting; on success it changes to a dismissible **Extraction successful** reminder notification that stays until the user dismisses or taps it (tapping opens the app).
 - The app version is shown next to the main title.
@@ -114,6 +114,8 @@ Release signing uses a local keystore at `keystore/ripp-n-flash.jks` (alias `rip
 
 ### Projects & Components
 - **otaripper** — created by **Syed Insaf** (https://github.com/syedinsaf/otaripper), v3.8.0, Apache-2.0.
+- **OnePlus-antirollchecker** — by **Bartixxx32** (https://github.com/Bartixxx32/OnePlus-antirollchecker): detection approach for hash-table v8/embedded ELF64 and multi-partition ARB max informed our clean-room Kotlin ARB implementation (built on the original otaripper ARB scanner by **Syed Insaf**); no source files were copied (repository has no explicit license).
+- **arbextract** — original xbl_config ARB extraction concept by **Jonas Salo (koaaN)** (https://github.com/koaaN/arbextract).
 - **KernelFlasher** — original project created by **capntrips** (https://github.com/capntrips/KernelFlasher), MIT. Flasher features based on the fork **fatalcoder524/KernelFlasher** (https://github.com/fatalcoder524/KernelFlasher), branch `allow-errors`, by **fatalcoder524**.
 - **AnyKernel3** — created by **osm0sis** (https://github.com/osm0sis/AnyKernel3).
 - Bundled components: **Magisk magiskboot** by topjohnwu, **BusyBox**, httools/lptools/mkbootfs, ksuinit.

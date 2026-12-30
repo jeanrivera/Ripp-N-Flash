@@ -82,3 +82,78 @@ class RootPatcherArtifactTest {
         assertFalse(RootPatcher.isKsudArtifact("ksud-riscv64-linux-android"))
     }
 }
+
+class ArbInspectorTest {
+    private fun putLe16(b: ByteArray, off: Int, v: Int) {
+        b[off] = (v and 0xff).toByte()
+        b[off + 1] = ((v shr 8) and 0xff).toByte()
+    }
+
+    private fun putLe32(b: ByteArray, off: Int, v: Int) {
+        b[off] = (v and 0xff).toByte()
+        b[off + 1] = ((v shr 8) and 0xff).toByte()
+        b[off + 2] = ((v shr 16) and 0xff).toByte()
+        b[off + 3] = ((v shr 24) and 0xff).toByte()
+    }
+
+    private fun putLe64(b: ByteArray, off: Int, v: Long) {
+        for (i in 0 until 8) b[off + i] = ((v shr (8 * i)) and 0xff).toByte()
+    }
+
+    private fun sampleElf(arb: Int, major: Int, minor: Int, version: Int = 8): ByteArray {
+        val b = ByteArray(0x400)
+        b[0] = 0x7f; b[1] = 'E'.code.toByte(); b[2] = 'L'.code.toByte(); b[3] = 'F'.code.toByte()
+        b[4] = 2; b[5] = 1; b[6] = 1
+        putLe64(b, 0x20, 64)
+        putLe16(b, 0x36, 56)
+        putLe16(b, 0x38, 1)
+        putLe32(b, 64, 0)
+        putLe64(b, 72, 0x100)
+        putLe64(b, 96, 0x300)
+        val hashStart = 0x100
+        val headerOff = 4
+        putLe32(b, hashStart + headerOff, version)
+        putLe32(b, hashStart + headerOff + 16, 16)
+        val headerSize = if (version >= 8) 56 else 40
+        val record = hashStart + (headerOff - 4) + headerSize
+        putLe32(b, record, major)
+        putLe32(b, record + 4, minor)
+        putLe32(b, record + 8, arb)
+        putLe32(b, record + 12, 0)
+        return b
+    }
+
+    @Test
+    fun parsesHashTableV8Record() {
+        val result = ArbInspector.parse(sampleElf(arb = 1, major = 4, minor = 0))
+        assertEquals(ArbInspector.ArbMetadata(1, 4, 0), result)
+    }
+
+    @Test
+    fun parsesLegacyHashTableRecord() {
+        val result = ArbInspector.parse(sampleElf(arb = 0, major = 3, minor = 0, version = 7))
+        assertEquals(ArbInspector.ArbMetadata(0, 3, 0), result)
+    }
+
+    @Test
+    fun scansEmbeddedElf64AndSelectsHighestArb() {
+        val buf = ByteArray(0x100 + 0x400 + 0x400)
+        val first = sampleElf(arb = 0, major = 3, minor = 0)
+        val second = sampleElf(arb = 2, major = 4, minor = 1)
+        // Fake ELF32 wrapper at start is skipped, then two embedded ELF64 images are scanned.
+        buf[0] = 0x7f; buf[1] = 'E'.code.toByte(); buf[2] = 'L'.code.toByte(); buf[3] = 'F'.code.toByte(); buf[4] = 1
+        first.copyInto(buf, 0x100)
+        second.copyInto(buf, 0x500)
+        assertEquals(ArbInspector.ArbMetadata(2, 4, 1), ArbInspector.parse(buf))
+    }
+
+    @Test
+    fun normalizesCandidatePartitionNames() {
+        assertEquals("xbl_config", ArbInspector.normalizedPartitionName("RADIO/xbl_config.img"))
+        assertEquals("xbl_config", ArbInspector.normalizedPartitionName("RADIO/xbl_config.elf"))
+        assertTrue(ArbInspector.isCandidatePartition("tz.img"))
+        assertTrue(ArbInspector.isCandidatePartition("XBL_CONFIG.ELF"))
+        assertFalse(ArbInspector.isCandidatePartition("boot.img"))
+        assertEquals("tz", ArbInspector.partitionLabel("RADIO/TZ.IMG"))
+    }
+}

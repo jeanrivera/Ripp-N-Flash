@@ -85,7 +85,7 @@
     <string name="show_stats">Tampilkan statistik waktu/kecepatan</string>
     <string name="clean_folders">Bersihkan folder extracted_*</string>
     <string name="arb_scan_title">Pindai ARB Qualcomm</string>
-    <string name="arb_scan_desc">Memindai gambar bootloader, OTA .zip, payload.bin, folder EDL, atau URL jarak jauh untuk metadata anti-rollback OEM. Tidak memerlukan akses root.</string>
+    <string name="arb_scan_desc">Memindai gambar bootloader, OTA .zip, payload.bin, factory ZIP, folder EDL, atau URL HTTP untuk metadata OEM anti-rollback. Tidak memerlukan akses root.</string>
     <string name="file_path_or_url">Jalur file atau URL</string>
     <string name="pick_file">Pilih File</string>
     <string name="scan">Pindai</string>
@@ -94,7 +94,7 @@
     <string name="granted">Diizinkan</string>
     <string name="not_granted">Tidak diberikan</string>
     <string name="checking">Memeriksa…</string>
-    <string name="device_arb_desc">Membaca partisi bootloader slot aktif (xbl_config) dan menjalankan pemindai ARB otaripper untuk melaporkan indeks anti-rollback perangkat ini saat ini. Membaca partisi bootloader memerlukan akses root.</string>
+    <string name="device_arb_desc">Membaca partisi bootloader bertanda tangan (xbl_config, tz, xbl, abl, uefi, hyp, keymaster, xbl_ramdump) untuk slot aktif dan melaporkan indeks ARB tertinggi yang ditemukan, termasuk tata letak tabel hash ELF yang lebih baru. Memerlukan akses root.</string>
     <string name="ksu_root_hint">Pada KernelSU Next, aktifkan Superuser untuk Ripp-N-Flash di Superuser/App Profile; pada Magisk/APatch, setujui root.</string>
     <string name="grant_recheck_root">Berikan / Periksa Kembali Akses Root</string>
     <string name="check_device_arb">Periksa Perangkat ARB</string>
@@ -250,8 +250,8 @@
     <string name="msg_select_arb_input">Pilih gambar bootloader / OTA zip / payload.bin atau masukkan jalur/URL.</string>
     <string name="msg_arb_ok">Pemindaian ARB selesai.</string>
     <string name="msg_arb_failed">Pemindaian ARB gagal (kode keluar %1$d).</string>
-    <string name="msg_device_arb_root">Akses root diperlukan untuk membaca partisi bootloader ARB (xbl_config). Aktifkan Superuser untuk Ripp-N-Flash di manajer root Anda dan ketuk Beri/Periksa Ulang Akses Root.</string>
-    <string name="msg_device_arb_not_found">Tidak dapat menemukan metadata ARB pada partisi bootloader perangkat ini. Anda masih dapat memindai gambar xbl_config atau zip OTA di atas.</string>
+    <string name="msg_device_arb_root">Akses root diperlukan untuk membaca partisi bootloader. Aktifkan Superuser untuk Ripp-N-Flash di manajer root Anda dan ketuk Beri/Periksa Ulang Akses Root.</string>
+    <string name="msg_device_arb_not_found">Metadata ARB yang dapat diurai tidak ditemukan di partisi bootloader perangkat ini. Anda tetap dapat memindai gambar bootloader atau zip OTA di atas.</string>
     <string name="msg_device_arb_failed">Pemindaian perangkat ARB gagal: %1$s</string>
     <string name="msg_root_required_flasher">Akses root diperlukan untuk tindakan Kernel Flasher.</string>
     <string name="msg_another_flasher_job">Tugas Kernel Flasher lainnya sedang berjalan.</string>
@@ -311,10 +311,10 @@
     <string name="lang_arabic">العربية</string>
     <string name="lang_indonesian">Bahasa Indonesia</string>
     <string name="lang_traditional_chinese">繁體中文</string>
-    <string name="arb_scan_warning">Catatan: pada firmware OPPO/OnePlus yang lebih baru, ARB xbl_config mungkin tidak mencerminkan perlindungan rollback tambahan di tingkat kernel/TrustZone (RPMB).</string>
+    <string name="arb_scan_warning">Catatan: ARB dilaporkan sebagai nilai tertinggi yang ditemukan di antara partisi bootloader bertanda tangan. Perlindungan rollback TrustZone/RPMB tingkat kernel masih bisa lebih tinggi.</string>
     <string name="kernel_arb_detected_title">⚠ Mekanisme ARB tingkat kernel terdeteksi</string>
-    <string name="kernel_arb_detected_desc">Firmware ini juga menerapkan perlindungan rollback melalui TrustZone/RPMB (update_arb / qcom_scm_update_rollback_version). Indeks ARB di atas hanya ARB bootloader dari xbl_config; batas rollback TrustZone/RPMB tidak dapat dibaca dari Android dan bisa lebih tinggi. Jangan melakukan downgrade hanya berdasarkan indeks ini.</string>
-    <string name="kernel_arb_not_detected">ARB tingkat kernel (TZ/RPMB): tidak terdeteksi di kernel saat ini (ARB xbl_config ditampilkan di atas).</string>
+    <string name="kernel_arb_detected_desc">Indeks ARB di atas adalah yang tertinggi dari partisi bootloader bertanda tangan; batas rollback TrustZone/RPMB tidak dapat dibaca dari Android dan mungkin lebih tinggi. Jangan melakukan downgrade hanya berdasarkan indeks ini.</string>
+    <string name="kernel_arb_not_detected">ARB tingkat kernel (TZ/RPMB): tidak terdeteksi di kernel saat ini (ARB partisi bootloader ditampilkan di atas).</string>
     <string name="kernel_arb_evidence">Terdeteksi melalui: %1$s</string>
     <string name="notification_extracting">Mengekstrak partisi…</string>
     <string name="notification_extracting_progress">Mengekstrak… %1$s / %2$s (%3$d%%)</string>
@@ -394,4 +394,10 @@
     <string name="accent_hue">Rona</string>
     <string name="accent_saturation">Saturasi</string>
     <string name="accent_brightness">Kecerahan</string>
+    <string name="credit_arb_checker">• Deteksi ARB — dibangun di atas pemindai ARB asli otaripper oleh Syed Insaf, dengan penguraian multi-partisi yang tangguh (tabel hash v8, ELF64 tertanam, maksimum di seluruh partisi bootloader bertanda tangan) terinspirasi oleh OnePlus-antirollchecker milik Bartixxx32 (github.com/Bartixxx32/OnePlus-antirollchecker) dan arbextract milik Jonas Salo (koaaN) (github.com/koaaN/arbextract).</string>
+    <string name="arb_credit_note">Dibangun di atas pemindai ARB asli otaripper oleh Syed Insaf; peningkatan multi-partisi/v8/ELF64 terinspirasi oleh Bartixxx32/OnePlus-antirollchecker dan Jonas Salo (koaaN)/arbextract.</string>
+    <string name="msg_arb_undetectable">Metadata ARB tidak dapat dideteksi (tidak diketahui — jangan dianggap aman).</string>
+    <string name="msg_arb_result">ARB %1$d\n%2$s</string>
+    <string name="msg_arb_breakdown">Partisi yang diurai:\n%1$s</string>
+    <string name="arb_partition_line">• %1$s: ARB %2$d</string>
 </resources>

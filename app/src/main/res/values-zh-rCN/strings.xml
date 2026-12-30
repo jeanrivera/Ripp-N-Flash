@@ -85,7 +85,7 @@
     <string name="show_stats">显示时间/速度统计数据</string>
     <string name="clean_folders">清理 extracted_* 文件夹</string>
     <string name="arb_scan_title">Qualcomm ARB 扫描</string>
-    <string name="arb_scan_desc">扫描引导加载程序映像、OTA .zip、payload.bin、EDL 文件夹或远程 URL 以获取 OEM 防回滚元数据。无需root。</string>
+    <string name="arb_scan_desc">扫描引导加载程序镜像、OTA .zip、payload.bin、factory ZIP、EDL 文件夹或 HTTP URL，查找 OEM 防回滚元数据。无需 Root。</string>
     <string name="file_path_or_url">文件路径或 URL</string>
     <string name="pick_file">选择文件</string>
     <string name="scan">扫描</string>
@@ -94,7 +94,7 @@
     <string name="granted">授予</string>
     <string name="not_granted">未授予</string>
     <string name="checking">正在检查...</string>
-    <string name="device_arb_desc">读取活动插槽的引导加载程序分区（xbl_config）并运行otaripper的ARB扫描器以报告该设备当前的防回滚索引。读取引导加载程序分区需要 root。</string>
+    <string name="device_arb_desc">读取当前活动槽位的已签名引导加载程序分区（xbl_config、tz、xbl、abl、uefi、hyp、keymaster、xbl_ramdump），并报告找到的最高 ARB 索引，包括较新的 ELF 哈希表布局。需要 Root。</string>
     <string name="ksu_root_hint">在KernelSU Next上为Superuser/App Profile中的Ripp-N-Flash启用Superuser；在Magisk/APatch上批准root。</string>
     <string name="grant_recheck_root">授予/重新检查 Root 访问权限</string>
     <string name="check_device_arb">检查设备 ARB</string>
@@ -250,8 +250,8 @@
     <string name="msg_select_arb_input">选择引导加载程序映像/OTA zip/payload.bin 或输入路径/URL。</string>
     <string name="msg_arb_ok">ARB 扫描完成。</string>
     <string name="msg_arb_failed">ARB 扫描失败（退出代码 %1$d）。</string>
-    <string name="msg_device_arb_root">读取引导加载程序 ARB 分区 (xbl_config) 需要 Root 访问权限。请在 Root 管理器中为 Ripp-N-Flash 启用 Superuser，然后点击授予/重新检查 Root 访问权限。</string>
-    <string name="msg_device_arb_not_found">在此设备的引导加载程序分区上找不到 ARB 元数据。您仍然可以扫描上面的 xbl_config 图像或 OTA zip。</string>
+    <string name="msg_device_arb_root">读取引导加载程序分区需要 Root 权限。请在 Root 管理器中为 Ripp-N-Flash 启用 Superuser，然后点击授予/重新检查 Root 访问权限。</string>
+    <string name="msg_device_arb_not_found">在此设备的引导加载程序分区中未找到可解析的 ARB 元数据。仍可在上方扫描引导加载程序镜像或 OTA zip。</string>
     <string name="msg_device_arb_failed">设备 ARB 扫描失败：%1$s</string>
     <string name="msg_root_required_flasher">Kernel Flasher 操作需要 root 访问权限。</string>
     <string name="msg_another_flasher_job">另一个 Kernel Flasher 任务正在运行。</string>
@@ -311,10 +311,10 @@
     <string name="lang_arabic">العربية</string>
     <string name="lang_indonesian">Bahasa Indonesia</string>
     <string name="lang_traditional_chinese">繁體中文</string>
-    <string name="arb_scan_warning">注意：在较新的 OPPO/OnePlus 固件中，xbl_config 的 ARB 可能无法反映内核/TrustZone（RPMB）的额外防回滚保护。</string>
+    <string name="arb_scan_warning">注意：ARB 报告的是所有已签名引导加载程序分区中找到的最高值。内核级 TrustZone/RPMB 回滚保护可能更高。</string>
     <string name="kernel_arb_detected_title">⚠ 检测到内核级 ARB 机制</string>
-    <string name="kernel_arb_detected_desc">此固件还通过 TrustZone/RPMB 强制执行防回滚（update_arb / qcom_scm_update_rollback_version）。上方显示的 ARB 索引仅是 xbl_config 中的引导加载程序 ARB；无法从 Android 读取 TrustZone/RPMB 的回滚下限，它可能更高。请勿仅根据此索引进行降级。</string>
-    <string name="kernel_arb_not_detected">内核级 ARB（TZ/RPMB）：当前内核未检测到（上方显示的是 xbl_config ARB）。</string>
+    <string name="kernel_arb_detected_desc">上方 ARB 索引是已签名引导加载程序分区中的最高值；TrustZone/RPMB 回滚下限无法从 Android 读取，可能更高。请勿仅依据此索引降级。</string>
+    <string name="kernel_arb_not_detected">内核级 ARB（TZ/RPMB）：当前内核未检测到（引导加载程序分区 ARB 显示在上方）。</string>
     <string name="kernel_arb_evidence">检测途径：%1$s</string>
     <string name="notification_extracting">正在提取分区…</string>
     <string name="notification_extracting_progress">正在提取… %1$s / %2$s (%3$d%%)</string>
@@ -394,4 +394,10 @@
     <string name="accent_hue">色相</string>
     <string name="accent_saturation">饱和度</string>
     <string name="accent_brightness">亮度</string>
+    <string name="credit_arb_checker">• ARB 检测 — 基于 Syed Insaf 的 otaripper 原始 ARB 扫描器，提供健壮的多分区解析（哈希表 v8、内嵌 ELF64、已签名引导加载程序分区最大值），并受到 Bartixxx32 的 OnePlus-antirollchecker（github.com/Bartixxx32/OnePlus-antirollchecker）以及 Jonas Salo（koaaN）的 arbextract（github.com/koaaN/arbextract）启发。</string>
+    <string name="arb_credit_note">基于 Syed Insaf 的 otaripper 原始 ARB 扫描器；多分区/v8/ELF64 增强功能受到 Bartixxx32/OnePlus-antirollchecker 和 Jonas Salo（koaaN）/arbextract 启发。</string>
+    <string name="msg_arb_undetectable">无法检测到 ARB 元数据（未知 — 不要视为安全）。</string>
+    <string name="msg_arb_result">ARB %1$d\n%2$s</string>
+    <string name="msg_arb_breakdown">已解析的分区：\n%1$s</string>
+    <string name="arb_partition_line">• %1$s：ARB %2$d</string>
 </resources>

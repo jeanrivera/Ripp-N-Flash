@@ -94,8 +94,16 @@ jobs:
           fi
           APK_FILE="Ripp-N-Flash-${VERSION_NAME}-${{ matrix.variant }}.apk"
           cp "$SRC" "$APK_FILE"
+          APK_SIGNED=false
+          APKSIGNER=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -maxdepth 2 -name apksigner -type f 2>/dev/null | sort -V | tail -n1)
+          if [ "${{ matrix.variant }}" != "release" ]; then
+            APK_SIGNED=true
+          elif [ -n "$APKSIGNER" ] && "$APKSIGNER" verify "$APK_FILE" >/dev/null 2>&1; then
+            APK_SIGNED=true
+          fi
           echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
           echo "APK_FILE=$APK_FILE" >> "$GITHUB_ENV"
+          echo "APK_SIGNED=$APK_SIGNED" >> "$GITHUB_ENV"
           ls -lh "$APK_FILE"
           sha256sum "$APK_FILE"
       - uses: actions/upload-artifact@v4
@@ -110,6 +118,10 @@ jobs:
           RELEASE_TAG_INPUT: ${{ github.event.inputs.release_tag }}
           PRERELEASE_INPUT: ${{ github.event.inputs.prerelease }}
         run: |
+          if [ "${APK_SIGNED:-false}" != "true" ]; then
+            echo "Release APK is not signed (no release keystore in CI); skipping direct APK release publish."
+            exit 0
+          fi
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             TAG="$RELEASE_TAG_INPUT"
           else

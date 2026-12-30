@@ -103,7 +103,7 @@
     <string name="about_title">Sobre Ripp-N-Flash</string>
     <string name="about_desc">Extrator OTA Android (sem root) + flasher de kernel com acesso root. Versão %1$s (compilação %2$d).</string>
     <string name="credits">Créditos</string>
-    <string name="credit_otaripper">• otaripper — criado por Syed Insaf (github.com/syedinsaf/otaripper), v3.7.0, Apache-2.0. O mecanismo de extração, verificação de partição, scanner ARB e funcionalidade CLI são do otaripper.</string>
+    <string name="credit_otaripper">• otaripper — criado por Syed Insaf (github.com/syedinsaf/otaripper), v3.8.0, Apache-2.0. O mecanismo de extração, verificação de partição, scanner ARB e funcionalidade CLI são do otaripper.</string>
     <string name="credit_kernelflasher">• KernelFlasher — projeto original criado por capntrips (github.com/capntrips/KernelFlasher), licença MIT. Os recursos de gravação do kernel são baseados no fork fatalcoder524/KernelFlasher (github.com/fatalcoder524/KernelFlasher), branch allow-errors, por fatalcoder524; seus binários auxiliares incluídos e scripts de gravação AK3 são usados pelo flasher.</string>
     <string name="credit_anykernel">• AnyKernel3 — criado por osm0sis (github.com/osm0sis/AnyKernel3). Ripp-N-Flash oferece suporte à gravação de pacotes zip AnyKernel3 usando o fluxo de trabalho do script de gravação AK3 do fork KernelFlasher.</string>
     <string name="credit_components">• Componentes adicionais incluídos: Magisk magiskboot da topjohnwu, BusyBox, httools/lptools/mkbootfs e ksuinit. Avisos completos de licença de terceiros estão incluídos no NOTICE.md do projeto e nos arquivos de licença incluídos.</string>
@@ -119,7 +119,7 @@
     <string name="app_version_label">Aplicativo Ripp-N-Flash</string>
     <string name="version_build">%1$s (build %2$d)</string>
     <string name="otaripper_engine">Motor do otaripper</string>
-    <string name="otaripper_engine_value">3.7.0 (binário Rust empacotado)</string>
+    <string name="otaripper_engine_value">3.8.0 (binário Rust empacotado)</string>
     <string name="kf_helpers">Ajudantes KernelFlasher</string>
     <string name="versions_note">O binário otaripper sem root é empacotado como código nativo dentro do APK. Android 10+ bloqueia a execução de binários nativos atualizados a partir do armazenamento de aplicativos graváveis, portanto, as atualizações do otaripper são entregues através da instalação de um APK atualizado (que atualiza tudo junto). Os binários auxiliares KernelFlasher são executados via root, para que possam ser atualizados de forma independente.</string>
     <string name="update_helpers_title">Atualizar ajudantes KernelFlasher</string>

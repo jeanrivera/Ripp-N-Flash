@@ -103,7 +103,7 @@
     <string name="about_title">Ripp-N-Flash के बारे में</string>
     <string name="about_desc">Android OTA एक्सट्रैक्टर (रूट-फ्री) + रूट-गेटेड कर्नेल फ्लैशर। संस्करण %1$s (%2$d का निर्माण)।</string>
     <string name="credits">श्रेय</string>
-    <string name="credit_otaripper">• otaripper - Syed Insaf (github.com/syedinsaf/otaripper), v3.7.0, Apache-2.0 द्वारा निर्मित। निष्कर्षण इंजन, विभाजन सत्यापन, ARB स्कैनर और सीएलआई कार्यक्षमता otaripper से हैं।</string>
+    <string name="credit_otaripper">• otaripper - Syed Insaf (github.com/syedinsaf/otaripper), v3.8.0, Apache-2.0 द्वारा निर्मित। निष्कर्षण इंजन, विभाजन सत्यापन, ARB स्कैनर और सीएलआई कार्यक्षमता otaripper से हैं।</string>
     <string name="credit_kernelflasher">• KernelFlasher - capntrips (github.com/capntrips/KernelFlasher), MIT लाइसेंस द्वारा निर्मित मूल प्रोजेक्ट। कर्नेल फ़्लैशिंग विशेषताएँ fatalcoder524 द्वारा फोर्क fatalcoder524/KernelFlasher (github.com/fatalcoder524/KernelFlasher), शाखा allow-errors पर आधारित हैं; इसके बंडल हेल्पर बायनेरिज़ और AK3 फ़्लैश स्क्रिप्ट का उपयोग फ़्लैशर के लिए किया जाता है।</string>
     <string name="credit_anykernel">• AnyKernel3 — osm0sis (github.com/osm0sis/AnyKernel3) द्वारा निर्मित। Ripp-N-Flash, KernelFlasher फोर्क से AK3 फ्लैश स्क्रिप्ट वर्कफ़्लो का उपयोग करके AnyKernel3 ज़िप पैकेज को फ्लैश करने का समर्थन करता है।</string>
     <string name="credit_components">• अतिरिक्त बंडल घटक: topjohnwu द्वारा Magisk magiskboot, BusyBox, httools/lptools/mkbootfs, और ksuinit। संपूर्ण तृतीय-पक्ष लाइसेंस नोटिस प्रोजेक्ट के NOTICE.md और बंडल लाइसेंस फ़ाइलों में शामिल हैं।</string>
@@ -119,7 +119,7 @@
     <string name="app_version_label">Ripp-N-Flash ऐप</string>
     <string name="version_build">%1$s (%2$d का निर्माण)</string>
     <string name="otaripper_engine">otaripper इंजन</string>
-    <string name="otaripper_engine_value">3.7.0 (बंडल Rust बाइनरी)</string>
+    <string name="otaripper_engine_value">3.8.0 (बंडल Rust बाइनरी)</string>
     <string name="kf_helpers">KernelFlasher सहायक</string>
     <string name="versions_note">रूट-मुक्त otaripper बाइनरी को एपीके के अंदर मूल कोड के रूप में पैक किया गया है। Android 10+ लिखने योग्य ऐप स्टोरेज से अपडेटेड नेटिव बायनेरिज़ को निष्पादित करने से रोकता है, इसलिए otaripper अपडेट एक अपडेटेड एपीके इंस्टॉल करके वितरित किए जाते हैं (जो सब कुछ एक साथ अपडेट करता है)। KernelFlasher हेल्पर बायनेरिज़ रूट के माध्यम से चलते हैं, इसलिए उन्हें स्वतंत्र रूप से अपडेट किया जा सकता है।</string>
     <string name="update_helpers_title">KernelFlasher हेल्पर्स को अपडेट करें</string>

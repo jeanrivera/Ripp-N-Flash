@@ -103,7 +103,7 @@
     <string name="about_title">حول Ripp-N-Flash</string>
     <string name="about_desc">مستخرج Android OTA (بدون Root) + مُفَلِّش نواة مقيّد بصلاحيات Root. الإصدار %1$s (بناء %2$d).</string>
     <string name="credits">الاعتمادات</string>
-    <string name="credit_otaripper">• otaripper — تم إنشاؤه بواسطة Syed Insaf (github.com/syedinsaf/otaripper)، الإصدار 3.7.0، Apache-2.0. محرك الاستخراج والتحقق من القسم والماسح الضوئي ARB ووظيفة CLI كلها من otaripper.</string>
+    <string name="credit_otaripper">• otaripper — تم إنشاؤه بواسطة Syed Insaf (github.com/syedinsaf/otaripper)، الإصدار 3.8.0، Apache-2.0. محرك الاستخراج والتحقق من القسم والماسح الضوئي ARB ووظيفة CLI كلها من otaripper.</string>
     <string name="credit_kernelflasher">• KernelFlasher — المشروع الأصلي الذي أنشأه capntrips (github.com/capntrips/KernelFlasher)، بترخيص MIT. تعتمد ميزات فلاش النواة على التفرع fatalcoder524/KernelFlasher (github.com/fatalcoder524/KernelFlasher)، الفرع allow-errors، من إعداد fatalcoder524؛ وتُستخدم ثنائيات المساعدة المضمّنة وسكربتات فلاش AK3 الخاصة به لأداة الفلاش.</string>
     <string name="credit_anykernel">• AnyKernel3 — تم إنشاؤه بواسطة osm0sis (github.com/osm0sis/AnyKernel3). يدعم Ripp-N-Flash فلاش حزم AnyKernel3 zip باستخدام سير عمل سكربت فلاش AK3 من تفرع KernelFlasher.</string>
     <string name="credit_components">• المكونات الإضافية المجمعة: Magisk magiskboot من topjohnwu، وBusyBox، وhttools/lptools/mkbootfs، وksuinit. يتم تضمين إشعارات ترخيص الطرف الثالث الكاملة في NOTICE.md الخاص بالمشروع وملفات الترخيص المجمعة.</string>
@@ -119,7 +119,7 @@
     <string name="app_version_label">التطبيق Ripp-N-Flash</string>
     <string name="version_build">%1$s (بناء %2$d)</string>
     <string name="otaripper_engine">محرك otaripper</string>
-    <string name="otaripper_engine_value">3.7.0 (ثنائي Rust مضمّن)</string>
+    <string name="otaripper_engine_value">3.8.0 (ثنائي Rust مضمّن)</string>
     <string name="kf_helpers">مساعدين KernelFlasher</string>
     <string name="versions_note">يتم حزم البرنامج الثنائي otaripper الخالي من الجذر كرمز أصلي داخل ملف APK. يحظر الإصدار Android 10+ تنفيذ الثنائيات الأصلية المحدثة من مساحة تخزين التطبيقات القابلة للكتابة، لذلك يتم تسليم تحديثات otaripper عن طريق تثبيت ملف APK محدث (الذي يقوم بتحديث كل شيء معًا). تعمل الثنائيات المساعدة KernelFlasher عبر الجذر، بحيث يمكن تحديثها بشكل مستقل.</string>
     <string name="update_helpers_title">تحديث مساعدي KernelFlasher</string>

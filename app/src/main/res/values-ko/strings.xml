@@ -103,7 +103,7 @@
     <string name="about_title">Ripp-N-Flash 소개</string>
     <string name="about_desc">Android OTA 추출기(루트 프리) + 루트 게이트 커널 플래셔. 버전 %1$s(%2$d 빌드).</string>
     <string name="credits">크레딧</string>
-    <string name="credit_otaripper">• otaripper — Syed Insaf(github.com/syedinsaf/otaripper), v3.8.0, Apache-2.0에서 생성되었습니다. 추출 엔진, 파티션 확인, ARB 스캐너 및 CLI 기능은 otaripper에서 제공됩니다.</string>
+    <string name="credit_otaripper">• otaripper — Syed Insaf(github.com/syedinsaf/otaripper), v3.8.1, Apache-2.0에서 생성되었습니다. 추출 엔진, 파티션 확인, ARB 스캐너 및 CLI 기능은 otaripper에서 제공됩니다.</string>
     <string name="credit_kernelflasher">• KernelFlasher — capntrips(github.com/capntrips/KernelFlasher), MIT 라이선스로 생성된 원본 프로젝트입니다. 커널 플래싱 기능은 fatalcoder524의 포크 fatalcoder524/KernelFlasher(github.com/fatalcoder524/KernelFlasher), 분기 allow-errors를 기반으로 합니다. 번들로 제공되는 도우미 바이너리와 AK3 플래시 스크립트가 플래셔에 사용됩니다.</string>
     <string name="credit_anykernel">• AnyKernel3 — osm0sis(github.com/osm0sis/AnyKernel3)에 의해 생성됩니다. Ripp-N-Flash는 KernelFlasher 포크의 AK3 플래시 스크립트 워크플로를 사용하여 AnyKernel3 zip 패키지 플래싱을 지원합니다.</string>
     <string name="credit_components">• 추가 번들 구성 요소: Magisk magiskboot by topjohnwu, BusyBox, httools/lptools/mkbootfs 및 ksuinit. 전체 타사 라이센스 공지는 프로젝트의 NOTICE.md 및 번들 라이센스 파일에 포함되어 있습니다.</string>
@@ -119,7 +119,7 @@
     <string name="app_version_label">Ripp-N-Flash 앱</string>
     <string name="version_build">%1$s(%2$d 빌드)</string>
     <string name="otaripper_engine">otaripper 엔진</string>
-    <string name="otaripper_engine_value">3.8.0(번들된 Rust 바이너리)</string>
+    <string name="otaripper_engine_value">3.8.1(번들된 Rust 바이너리)</string>
     <string name="kf_helpers">KernelFlasher 도우미</string>
     <string name="versions_note">루트가 없는 otaripper 바이너리는 APK 내부에 네이티브 코드로 패키징되어 있습니다. Android 10+는 쓰기 가능한 앱 저장소에서 업데이트된 기본 바이너리 실행을 차단하므로 otaripper 업데이트는 업데이트된 APK를 설치하여 제공됩니다(모든 것을 함께 업데이트함). KernelFlasher 도우미 바이너리는 루트를 통해 실행되므로 독립적으로 업데이트할 수 있습니다.</string>
     <string name="update_helpers_title">KernelFlasher 도우미 업데이트</string>

@@ -103,7 +103,7 @@
     <string name="about_title">關於Ripp-N-Flash</string>
     <string name="about_desc">Android OTA 擷取器（免 root）+ root 受限核心刷寫器。版本 %1$s（內部版本 %2$d）。</string>
     <string name="credits">製作人員</string>
-    <string name="credit_otaripper">• otaripper — 由Syed Insaf (github.com/syedinsaf/otaripper)、v3.8.0、Apache-2.0 建立。擷取引擎、分割區驗證、ARB 掃描器和 CLI 功能來自 otaripper。</string>
+    <string name="credit_otaripper">• otaripper — 由Syed Insaf (github.com/syedinsaf/otaripper)、v3.8.1、Apache-2.0 建立。擷取引擎、分割區驗證、ARB 掃描器和 CLI 功能來自 otaripper。</string>
     <string name="credit_kernelflasher">• KernelFlasher — 由 capntrips (github.com/capntrips/KernelFlasher) 建立的原始專案，MIT 許可證。核心刷寫功能基於 fatalcoder524 的 fork fatalcoder524/KernelFlasher（github.com/fatalcoder524/KernelFlasher）的 allow-errors 分支；其捆綁的輔助程式二進位檔和 AK3 刷寫指令碼用於刷寫器。</string>
     <string name="credit_anykernel">• AnyKernel3 — 由 osm0sis (github.com/osm0sis/AnyKernel3) 建立。Ripp-N-Flash 支援使用 KernelFlasher 分支中的 AK3 刷寫指令碼工作流程來刷入 AnyKernel3 zip 套件。</string>
     <string name="credit_components">• 其他捆綁元件：Magisk magiskboot、topjohnwu、BusyBox、httools/lptools/mkbootfs 和 ksuinit。完整的第三方許可宣告包含在專案的 NOTICE.md 和捆綁的許可檔案中。</string>
@@ -119,7 +119,7 @@
     <string name="app_version_label">Ripp-N-Flash應用程式</string>
     <string name="version_build">%1$s（內部版本 %2$d）</string>
     <string name="otaripper_engine">otaripper 引擎</string>
-    <string name="otaripper_engine_value">3.8.0（捆綁 Rust 二進位制檔案）</string>
+    <string name="otaripper_engine_value">3.8.1（捆綁 Rust 二進位制檔案）</string>
     <string name="kf_helpers">KernelFlasher 助手</string>
     <string name="versions_note">免root otaripper 二進位制檔案打包為APK 內的本機程式碼。 Android 10+ 阻止從可寫應用程式儲存執行更新的本機二進位制檔案，因此 otaripper 更新是透過安裝更新​​的 APK（一起更新所有內容）來提供的。 KernelFlasher 幫助程式二進位制檔案透過 root 執行，因此可以獨立更新。</string>
     <string name="update_helpers_title">更新 KernelFlasher 助手</string>

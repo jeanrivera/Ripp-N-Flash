@@ -6,12 +6,12 @@ Android app combining **otaripper** (Rust OTA extractor) with **KernelFlasher** 
 
 - **Package:** `com.otaripper.android`
 - **App name:** Ripp-N-Flash
-- **Version:** 1.2.4-beta.1 (build 17)
+- **Version:** 1.2.4-beta.2 (build 18)
 - **Min SDK:** 29 (Android 10), **Target/Compile SDK:** 36
 - **ABI:** arm64-v8a
 - **GitHub:** https://github.com/jeanrivera/Ripp-N-Flash
 - **XDA thread:** https://xdaforums.com/t/app-ripp-n-flash-full-ota-extractor-kernel-flasher-backup-root-patcher-arb-scanner.4814004/
-- **Release APK:** [Ripp-N-Flash latest release](https://github.com/jeanrivera/Ripp-N-Flash/releases/latest) (asset `Ripp-N-Flash-1.2.4-beta.1-release.apk`)
+- **Release APK:** [Ripp-N-Flash latest release](https://github.com/jeanrivera/Ripp-N-Flash/releases/latest) (asset `Ripp-N-Flash-1.2.4-beta.2-release.apk`)
 
 ## Features
 
@@ -21,7 +21,7 @@ Android app combining **otaripper** (Rust OTA extractor) with **KernelFlasher** 
 - Automatically lists partitions when a file is selected, showing each partition's size and type with checkmarks (all selected by default).
 - Shows total selected size, free space on the Working Folder storage and warns/blocks if there is not enough space.
 - Options: selective extraction, threads, `--strict`, `--no-verify`, `--print-hash`, `--sanity`, `--stats`, no auto-open, clean `extracted_*` folders.
-- Pipelined SHA-256 verification, zstd/xz(BCJ)/bzip2, zero-copy mmap, NEON, cancellation, transactional cleanup (from otaripper 3.8.0).
+- Pipelined SHA-256 verification, zstd/xz(BCJ)/bzip2, zero-copy mmap, NEON, cancellation, transactional cleanup (from otaripper 3.8.1).
 - **ARB Scan:** robust Qualcomm OEM anti-rollback metadata detection across signed bootloader partitions (`xbl_config`, `tz`, `xbl`, `abl`, `uefi`, `hyp`, `keymaster`, `xbl_ramdump`) for bootloader images, OTA zip, payload.bin, factory ZIP, EDL folder, or URL. Supports newer ELF hash-table v8 layouts and embedded ELF64 images, reporting the highest ARB found (inspired by Bartixxx32/OnePlus-antirollchecker and Jonas Salo/koaaN arbextract).
 - **This Device ARB:** root-gated check that reads the active slot's signed bootloader partitions (starting with `xbl_config` and `tz`) and reports the highest parseable ARB index found (e.g., `ARB 1`, Major/Minor), including newer v8/embedded-ELF layouts.
 - Foreground service + wake lock keep long jobs alive with screen off.
@@ -83,13 +83,13 @@ Requirements:
 ```bash
 # Optional: refresh the bundled otaripper binary from the official
 # checksum-verified GitHub Release. Defaults to the LATEST release;
-# pass a version (e.g. 3.8.0) to pin. The source is NOT vendored here —
+# pass a version (e.g. 3.8.1) to pin. The source is NOT vendored here —
 # it lives at github.com/syedinsaf/otaripper.
 ./fetch-otaripper.sh
 
 # Or refresh it as part of a Gradle build (opt-in; rewrites the tracked .so):
 ./gradlew assembleDebug -PfetchOtaripper=latest
-./gradlew assembleDebug -PfetchOtaripper=3.8.0   # pin a version
+./gradlew assembleDebug -PfetchOtaripper=3.8.1   # pin a version
 
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk
 export ANDROID_HOME=~/Android/Sdk
@@ -101,7 +101,7 @@ Release signing uses a local keystore at `keystore/ripp-n-flash.jks` (alias `rip
 
 ## Architecture
 - **UI:** Kotlin + Jetpack Compose (Material 3), themes, fonts, SAF folder picker, `MANAGE_EXTERNAL_STORAGE` for real filesystem paths, foreground service, FileProvider for APK updates.
-- **Core extractor/ARB:** otaripper 3.8.0 ARM64 binary shipped as `libotaripper.so` in `jniLibs` (official CI release build — refresh with `./fetch-otaripper.sh`), executed from the app's native library directory (root-free and not blocked by Android 10+ W^X).
+- **Core extractor/ARB:** otaripper 3.8.1 ARM64 binary shipped as `libotaripper.so` in `jniLibs` (official CI release build — refresh with `./fetch-otaripper.sh`), executed from the app's native library directory (root-free and not blocked by Android 10+ W^X).
 - **Flasher:** Kotlin orchestration of root commands via `su` using bundled helper binaries/scripts from the KernelFlasher fork; root detection and operation gating in `RootShell` / `AppViewModel` / `FlasherManager`.
 - **Root Patch:** `RootPatcher.kt` handles live GitHub release/CI artifact resolution, manager APK downloads, image probing/KMI detection, and patching via downloaded `ksud`, Magisk `boot_patch.sh`, or APatch `boot_patch.sh`; `AppViewModel` exposes root-gated state and actions.
 - **Notifications:** `JobForegroundService` provides a throttled live-progress foreground notification and a separate dismissible extraction-success notification (`AUTO_CANCEL`, remains until user dismissal).
@@ -113,7 +113,7 @@ Release signing uses a local keystore at `keystore/ripp-n-flash.jks` (alias `rip
 - **Jonas Salo** — credit for his work for the community, and for motivating me to get more involved in the Android scene and development.
 
 ### Projects & Components
-- **otaripper** — created by **Syed Insaf** (https://github.com/syedinsaf/otaripper), v3.8.0, Apache-2.0.
+- **otaripper** — created by **Syed Insaf** (https://github.com/syedinsaf/otaripper), v3.8.1, Apache-2.0.
 - **OnePlus-antirollchecker** — by **Bartixxx32** (https://github.com/Bartixxx32/OnePlus-antirollchecker): detection approach for hash-table v8/embedded ELF64 and multi-partition ARB max informed our clean-room Kotlin ARB implementation (built on the original otaripper ARB scanner by **Syed Insaf**); no source files were copied (repository has no explicit license).
 - **arbextract** — original xbl_config ARB extraction concept by **Jonas Salo (koaaN)** (https://github.com/koaaN/arbextract).
 - **KernelFlasher** — original project created by **capntrips** (https://github.com/capntrips/KernelFlasher), MIT. Flasher features based on the fork **fatalcoder524/KernelFlasher** (https://github.com/fatalcoder524/KernelFlasher), branch `allow-errors`, by **fatalcoder524**.

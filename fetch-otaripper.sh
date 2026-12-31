@@ -9,7 +9,7 @@
 #
 # Usage:
 #   ./fetch-otaripper.sh            # fetch the LATEST release
-#   ./fetch-otaripper.sh 3.8.0      # pin a specific version
+#   ./fetch-otaripper.sh 3.8.1      # pin a specific version
 #
 # The download is always verified against the release's checksums.txt
 # (sha256) before anything is installed. The FULL binary (default features,

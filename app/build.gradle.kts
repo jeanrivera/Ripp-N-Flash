@@ -13,8 +13,8 @@ android {
         applicationId = "com.otaripper.android"
         minSdk = 29
         targetSdk = 36
-        versionCode = 17
-        versionName = "1.2.4-beta.1"
+        versionCode = 18
+        versionName = "1.2.4-beta.2"
 
         ndk {
             abiFilters.add("arm64-v8a")
@@ -94,7 +94,7 @@ dependencies {
 // release from GitHub as part of the build instead, pass:
 //
 //   ./gradlew assembleDebug -PfetchOtaripper=latest
-//   ./gradlew assembleDebug -PfetchOtaripper=3.8.0
+//   ./gradlew assembleDebug -PfetchOtaripper=3.8.1
 //
 // Requires bash + curl + unzip + sha256sum on the build machine (same deps
 // as ./fetch-otaripper.sh). Note: this rewrites a tracked file — commit the

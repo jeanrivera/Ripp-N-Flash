@@ -103,7 +103,7 @@
     <string name="about_title">О Ripp-N-Flash</string>
     <string name="about_desc">Извлечение Android OTA (без root) + прошивка ядра с проверкой root. Версия %1$s (сборка %2$d).</string>
     <string name="credits">Благодарности</string>
-    <string name="credit_otaripper">• otaripper — автор Syed Insaf (github.com/syedinsaf/otaripper), v3.8.0, Apache-2.0. Движок извлечения, проверка разделов, ARB-сканер и CLI-функции взяты из otaripper.</string>
+    <string name="credit_otaripper">• otaripper — автор Syed Insaf (github.com/syedinsaf/otaripper), v3.8.1, Apache-2.0. Движок извлечения, проверка разделов, ARB-сканер и CLI-функции взяты из otaripper.</string>
     <string name="credit_kernelflasher">• KernelFlasher — оригинальный проект создан capntrips (github.com/capntrips/KernelFlasher), лицензия MIT. Функции прошивки ядра основаны на форке fatalcoder524/KernelFlasher (github.com/fatalcoder524/KernelFlasher), ветка allow-errors, автор fatalcoder524; его встроенные бинарники и скрипты AK3 используются для прошивки.</string>
     <string name="credit_anykernel">• AnyKernel3 — автор osm0sis (github.com/osm0sis/AnyKernel3). Ripp-N-Flash поддерживает прошивку zip-пакетов AnyKernel3 с помощью сценария AK3 из форка KernelFlasher.</string>
     <string name="credit_components">• Дополнительные встроенные компоненты: Magisk magiskboot (topjohnwu), BusyBox, httools/lptools/mkbootfs и ksuinit. Полные уведомления сторонних лицензий находятся в NOTICE.md проекта и во встроенных файлах лицензий.</string>
@@ -119,7 +119,7 @@
     <string name="app_version_label">Приложение Ripp-N-Flash</string>
     <string name="version_build">%1$s (сборка %2$d)</string>
     <string name="otaripper_engine">Движок otaripper</string>
-    <string name="otaripper_engine_value">3.8.0 (встроенный Rust-бинарник)</string>
+    <string name="otaripper_engine_value">3.8.1 (встроенный Rust-бинарник)</string>
     <string name="kf_helpers">Компоненты KernelFlasher</string>
     <string name="versions_note">Бинарник otaripper без root упакован как нативный код внутри APK. Android 10+ запрещает запуск обновлённых нативных бинарников из доступного для записи хранилища приложения, поэтому обновления otaripper поставляются в новом APK (обновляется всё сразу). Компоненты KernelFlasher запускаются через root и могут обновляться отдельно.</string>
     <string name="update_helpers_title">Обновление компонентов KernelFlasher</string>

@@ -3,9 +3,10 @@ package com.otaripper.android
 /**
  * Robust Qualcomm bootloader ARB metadata detection for modern OnePlus/OPPO firmware.
  *
- * Clean-room Kotlin implementation inspired by the detection approach documented in
- * Bartixxx32/OnePlus-antirollchecker (hash-table v8 layout and embedded ELF64 multi-image
- * scanning) and the original xbl_config ARB parsing concept from koaaN/arbextract.
+ * Clean-room Kotlin implementation matching otaripper 3.8.1 behavior, inspired by the
+ * detection approach documented in Bartixxx32/OnePlus-antirollchecker (hash-table v8
+ * layout and embedded ELF64 multi-image scanning) and the original xbl_config ARB parsing
+ * concept from Jonas Salo (koaaN)/arbextract.
  */
 object ArbInspector {
     val candidatePartitions: List<String> = listOf(
@@ -152,35 +153,18 @@ object ArbInspector {
         }
         if (headerOff < 0) return null
 
-        val headerSize = if (headerVersion >= 8L) 56 else 40
-        val properOffset = hashStart.toLong() + (headerOff - 4) + headerSize + common + qti
-        val proper = readRecord(data, properOffset)
-        if (proper != null && plausible(proper) && (headerVersion < 8L || proper.major >= 1)) {
-            return ArbMetadata(proper.arb, proper.major, proper.minor)
-        }
-
-        val classicOffset = hashStart.toLong() + headerOff + 36 + common + qti
-        val classic = readRecord(data, classicOffset)
-        if (classic != null && plausible(classic)) {
-            return ArbMetadata(classic.arb, classic.major, classic.minor)
-        }
-
-        val limit = minOf(hashStart.toLong() + hashLen.toLong() - 16L, classicOffset + 0x400L)
-        var scanPos = classicOffset + 16L
-        while (scanPos <= limit) {
-            val record = readRecord(data, scanPos)
-            if (record != null && record.major in 1..MAX_MAJOR && record.minor in 0..MAX_MINOR &&
-                record.arb in 0..MAX_ARB && record.reserved == 0
-            ) {
-                return ArbMetadata(record.arb, record.major, record.minor)
-            }
-            scanPos += 16L
-        }
-        return null
+        // OEM metadata offset depends on hash-table version:
+        // - v8+: +52 bytes from the version field (adds a 16-byte field)
+        // - v7 and older: +36 bytes from the version field
+        val oemFieldOffset = if (headerVersion >= 8L) 52L else 36L
+        val oemOffset = hashStart.toLong() + headerOff + oemFieldOffset + common + qti
+        val record = readRecord(data, oemOffset) ?: return null
+        if (!plausible(record)) return null
+        return ArbMetadata(record.arb, record.major, record.minor)
     }
 
     private fun plausible(record: RawRecord): Boolean =
-        record.major in 0..MAX_MAJOR &&
+        record.major in 1..MAX_MAJOR &&
             record.minor in 0..MAX_MINOR &&
             record.arb in 0..MAX_ARB &&
             record.reserved == 0

@@ -2,6 +2,7 @@ package com.otaripper.android
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -145,6 +146,11 @@ class ArbInspectorTest {
         first.copyInto(buf, 0x100)
         second.copyInto(buf, 0x500)
         assertEquals(ArbInspector.ArbMetadata(2, 4, 1), ArbInspector.parse(buf))
+    }
+
+    @Test
+    fun rejectsZeroMajorRecord() {
+        assertNull(ArbInspector.parse(sampleElf(arb = 0, major = 0, minor = 0, version = 7)))
     }
 
     @Test

@@ -103,7 +103,7 @@
     <string name="about_title">About Ripp-N-Flash</string>
     <string name="about_desc">Android OTA extractor (root-free) + root-gated kernel flasher. Version %1$s (build %2$d).</string>
     <string name="credits">Credits</string>
-    <string name="credit_otaripper">• otaripper — created by Syed Insaf (github.com/syedinsaf/otaripper), v3.8.0, Apache-2.0. The extraction engine, partition verification, ARB scanner, and CLI functionality are from otaripper.</string>
+    <string name="credit_otaripper">• otaripper — created by Syed Insaf (github.com/syedinsaf/otaripper), v3.8.1, Apache-2.0. The extraction engine, partition verification, ARB scanner, and CLI functionality are from otaripper.</string>
     <string name="credit_kernelflasher">• KernelFlasher — original project created by capntrips (github.com/capntrips/KernelFlasher), MIT License. The kernel flashing features are based on the fork fatalcoder524/KernelFlasher (github.com/fatalcoder524/KernelFlasher), branch allow-errors, by fatalcoder524; its bundled helper binaries and AK3 flash scripts are used for the flasher.</string>
     <string name="credit_anykernel">• AnyKernel3 — created by osm0sis (github.com/osm0sis/AnyKernel3). Ripp-N-Flash supports flashing AnyKernel3 zip packages using the AK3 flash script workflow from the KernelFlasher fork.</string>
     <string name="credit_components">• Additional bundled components: Magisk magiskboot by topjohnwu, BusyBox, httools/lptools/mkbootfs, and ksuinit. Full third-party license notices are included in the project\'s NOTICE.md and the bundled license files.</string>
@@ -119,7 +119,7 @@
     <string name="app_version_label">Ripp-N-Flash app</string>
     <string name="version_build">%1$s (build %2$d)</string>
     <string name="otaripper_engine">otaripper engine</string>
-    <string name="otaripper_engine_value">3.8.0 (bundled Rust binary)</string>
+    <string name="otaripper_engine_value">3.8.1 (bundled Rust binary)</string>
     <string name="kf_helpers">KernelFlasher helpers</string>
     <string name="versions_note">The root-free otaripper binary is packaged as native code inside the APK. Android 10+ blocks executing updated native binaries from writable app storage, so otaripper updates are delivered by installing an updated APK (which updates everything together). KernelFlasher helper binaries run via root, so they can be updated independently.</string>
     <string name="update_helpers_title">Update KernelFlasher Helpers</string>

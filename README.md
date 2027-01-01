@@ -6,12 +6,12 @@ Android app combining **otaripper** (Rust OTA extractor) with **KernelFlasher** 
 
 - **Package:** `com.otaripper.android`
 - **App name:** Ripp-N-Flash
-- **Version:** 1.2.4-beta.2 (build 18)
+- **Version:** 1.2.4-beta.3 (build 19)
 - **Min SDK:** 29 (Android 10), **Target/Compile SDK:** 36
 - **ABI:** arm64-v8a
 - **GitHub:** https://github.com/jeanrivera/Ripp-N-Flash
 - **XDA thread:** https://xdaforums.com/t/app-ripp-n-flash-full-ota-extractor-kernel-flasher-backup-root-patcher-arb-scanner.4814004/
-- **Release APK:** [Ripp-N-Flash latest release](https://github.com/jeanrivera/Ripp-N-Flash/releases/latest) (asset `Ripp-N-Flash-1.2.4-beta.2-release.apk`)
+- **Release APK:** [Ripp-N-Flash latest release](https://github.com/jeanrivera/Ripp-N-Flash/releases/latest) (asset `Ripp-N-Flash-1.2.4-beta.3-release.apk`)
 
 ## Features
 
@@ -33,6 +33,7 @@ All controls are disabled and dimmed until the app verifies `su` returns uid 0. 
 - Device/slot info: model, build, kernel, HAL, SUSFS, slot suffix, boot format/header/kernel/ramdisk, boot SHA1, bootable/successful flags, vendor_dlkm status.
 - Slot selection A/B (defaults to inactive slot), active-slot flash warnings.
 - Flash AnyKernel3 zip (standard and mkbootfs variants), with inactive-slot prefix spoofing and restore.
+- **AK3 Sync:** follow GitHub repositories, browse AnyKernel3 zips from Releases and Actions CI artifacts, verify available SHA-256 digests, save zips, or flash directly with slot confirmation, auto-backup, and logs. Uses the GitHub token from Root Patch for CI/private repos. Inspired by fatalcoder524/AK3-Sync (GPL-3.0); independent native Kotlin implementation, no code copied.
 - Flash partition image (`boot`, `dtbo`, `init_boot`, `recovery`, `system_dlkm`, `vbmeta`, `vendor_boot`, `vendor_dlkm`, `vendor_kernel_boot`) including logical partition handling (lptools/httools) and block-device flashing with SHA-256 logging.
 - Flash KernelSU LKM driver (`.ko`) by patching boot/init_boot/vendor_boot ramdisk with magiskboot + bundled ksuinit.
 - Backup selected kernel partitions to `<working folder>/KernelFlasher/backups/<timestamp>_<slot>` with `backup.json` and SHA-256 hashes; list/restore (verifies hashes first)/delete; save AK3 zip as backup and flash it later.
@@ -116,6 +117,7 @@ Release signing uses a local keystore at `keystore/ripp-n-flash.jks` (alias `rip
 - **otaripper** — created by **Syed Insaf** (https://github.com/syedinsaf/otaripper), v3.8.1, Apache-2.0.
 - **OnePlus-antirollchecker** — by **Bartixxx32** (https://github.com/Bartixxx32/OnePlus-antirollchecker): detection approach for hash-table v8/embedded ELF64 and multi-partition ARB max informed our clean-room Kotlin ARB implementation (built on the original otaripper ARB scanner by **Syed Insaf**); no source files were copied (repository has no explicit license).
 - **arbextract** — original xbl_config ARB extraction concept by **Jonas Salo (koaaN)** (https://github.com/koaaN/arbextract).
+- **AK3-Sync** — by **fatalcoder524** (https://github.com/fatalcoder524/AK3-Sync), GPL-3.0. Browse/follow GitHub Releases and Actions CI artifacts and flash AnyKernel3 builds; inspired the native clean-room Kotlin AK3 Sync feature. No AK3-Sync source code is copied.
 - **KernelFlasher** — original project created by **capntrips** (https://github.com/capntrips/KernelFlasher), MIT. Flasher features based on the fork **fatalcoder524/KernelFlasher** (https://github.com/fatalcoder524/KernelFlasher), branch `allow-errors`, by **fatalcoder524**.
 - **AnyKernel3** — created by **osm0sis** (https://github.com/osm0sis/AnyKernel3).
 - Bundled components: **Magisk magiskboot** by topjohnwu, **BusyBox**, httools/lptools/mkbootfs, ksuinit.

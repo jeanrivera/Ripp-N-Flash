@@ -798,6 +798,213 @@ class AppViewModel(internal val app: Application) : AndroidViewModel(app) {
     var lastAk3Name by mutableStateOf<String?>(null)
         private set
 
+    // ---------- AK3 Sync state ----------
+    var ak3SyncRepos by mutableStateOf(loadAk3SyncRepos())
+        private set
+    var ak3SyncAssets by mutableStateOf<List<Ak3SyncAsset>>(emptyList())
+        private set
+    var ak3SyncErrors by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
+    var ak3Syncing by mutableStateOf(false)
+        private set
+    var ak3SyncStatus by mutableStateOf("")
+        private set
+    var ak3DownloadingId by mutableStateOf<String?>(null)
+        private set
+    var ak3DownloadStatus by mutableStateOf("")
+        private set
+    var pendingAk3SyncFlash by mutableStateOf<PendingAk3SyncFlash?>(null)
+        private set
+    private val ak3Snapshots = LinkedHashMap<String, Ak3SyncSnapshot>()
+
+    init {
+        loadAk3SyncCache()
+    }
+
+    private fun loadAk3SyncRepos(): List<String> =
+        prefs.getString("ak3_sync_repos", "").orEmpty()
+            .lines().map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+
+    private fun persistAk3SyncRepos() {
+        prefs.edit().putString("ak3_sync_repos", ak3SyncRepos.joinToString("\n")).apply()
+    }
+
+    private fun publishAk3Snapshots() {
+        val ordered = ak3SyncRepos.mapNotNull { ak3Snapshots[it] }
+        ak3SyncAssets = ordered.flatMap { it.assets }
+        val errors = LinkedHashMap<String, String>()
+        for (snap in ordered) snap.error?.let { errors[snap.repo] = it }
+        ak3SyncErrors = errors
+    }
+
+    private fun loadAk3SyncCache() {
+        val repos = ak3SyncRepos
+        if (repos.isEmpty()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val loaded = repos.mapNotNull { Ak3SyncManager.loadCache(app, it) }
+            onMain {
+                for (snap in loaded) if (snap.repo in ak3SyncRepos) ak3Snapshots[snap.repo] = snap
+                publishAk3Snapshots()
+            }
+        }
+    }
+
+    fun addAk3Repo(raw: String) {
+        if (ak3Syncing) return
+        val repo = Ak3SyncManager.normalizeRepo(raw)
+        if (repo == null) {
+            uiMessage = s(R.string.ak3_sync_invalid_repo)
+            return
+        }
+        if (repo in ak3SyncRepos) {
+            uiMessage = s(R.string.ak3_sync_repo_exists)
+            return
+        }
+        ak3SyncRepos = ak3SyncRepos + repo
+        persistAk3SyncRepos()
+        refreshAk3SyncRepos(listOf(repo))
+    }
+
+    fun removeAk3Repo(repo: String) {
+        if (ak3Syncing) return
+        ak3SyncRepos = ak3SyncRepos - repo
+        persistAk3SyncRepos()
+        ak3Snapshots.remove(repo)
+        Ak3SyncManager.deleteCache(app, repo)
+        publishAk3Snapshots()
+    }
+
+    fun refreshAk3Sync() {
+        refreshAk3SyncRepos(ak3SyncRepos)
+    }
+
+    private fun refreshAk3SyncRepos(repos: List<String>) {
+        if (ak3Syncing || repos.isEmpty()) return
+        val token = githubToken
+        ak3Syncing = true
+        ak3SyncStatus = s(R.string.ak3_sync_refreshing, repos.size)
+        viewModelScope.launch(Dispatchers.IO) {
+            for (repo in repos) {
+                try {
+                    val snap = Ak3SyncManager.fetchRepo(app, repo, token) { line -> appendLog(_flasherLog, line) }
+                    ak3Snapshots[repo] = snap
+                } catch (e: Throwable) {
+                    appendLog(_flasherLog, "AK3 Sync $repo: ${e.message}")
+                    val old = ak3Snapshots[repo]
+                    ak3Snapshots[repo] = Ak3SyncSnapshot(
+                        repo = repo,
+                        assets = old?.assets ?: emptyList(),
+                        fetchedAt = old?.fetchedAt ?: 0L,
+                        error = e.message ?: "Error",
+                    )
+                }
+            }
+            onMain {
+                val active = ak3SyncRepos.toSet()
+                ak3Snapshots.keys.retainAll(active)
+                publishAk3Snapshots()
+                ak3Syncing = false
+                val errorCount = repos.count { ak3Snapshots[it]?.error != null }
+                ak3SyncStatus = if (errorCount > 0) s(R.string.ak3_sync_refresh_partial, errorCount)
+                else s(R.string.ak3_sync_refresh_done, repos.size)
+            }
+        }
+    }
+
+    fun downloadAk3Asset(asset: Ak3SyncAsset, flashAfter: Boolean) {
+        if (ak3DownloadingId != null || ak3Syncing) return
+        if (flashAfter) {
+            if (!requireRoot()) return
+            if (flasherRunning) { uiMessage = s(R.string.msg_another_flasher_job); return }
+        } else if (workingFolder.isBlank()) {
+            uiMessage = s(R.string.msg_select_folder_first)
+            return
+        }
+        val token = githubToken
+        ak3DownloadingId = asset.id
+        ak3DownloadStatus = s(R.string.ak3_sync_downloading_bytes, asset.name, formatBytes(0))
+        appendLog(_flasherLog, "── AK3 Sync download: ${asset.repo} ${asset.name}")
+        beginJob("Downloading AK3 zip")
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val prepared = Ak3SyncManager.downloadPrepared(
+                    app, asset, token,
+                    log = { line -> appendLog(_flasherLog, line) },
+                    onProgress = { done, _, pct ->
+                        val text = if (pct >= 0) s(R.string.ak3_sync_downloading_progress, asset.name, pct)
+                        else s(R.string.ak3_sync_downloading_bytes, asset.name, formatBytes(done))
+                        onMain { ak3DownloadStatus = text }
+                    },
+                )
+                appendLog(
+                    _flasherLog,
+                    if (prepared.verified) "SHA-256 verified: ${prepared.sha256}"
+                    else "No GitHub SHA-256 reported; download not checksum-verified."
+                )
+                if (flashAfter) {
+                    onMain {
+                        ak3DownloadingId = null
+                        ak3DownloadStatus = ""
+                        if (flasherRunning) {
+                            uiMessage = s(R.string.msg_another_flasher_job)
+                        } else {
+                            pendingAk3SyncFlash = PendingAk3SyncFlash(
+                                asset, prepared.file, prepared.verified, prepared.sha256
+                            )
+                        }
+                    }
+                } else {
+                    val folder = workingFolder
+                    if (folder.isBlank()) throw IllegalStateException(s(R.string.msg_select_folder_first))
+                    val destDir = File(folder, "KernelFlasher/ak3")
+                    if (!destDir.exists() && !destDir.mkdirs()) {
+                        throw IllegalStateException("Unable to create ${destDir.absolutePath}")
+                    }
+                    var destName = Ak3SyncManager.safeFileName(asset.repo.replace('/', '_') + "_" + asset.name)
+                    if (!destName.endsWith(".zip", ignoreCase = true)) destName += ".zip"
+                    val destFile = File(destDir, destName)
+                    prepared.file.inputStream().use { input ->
+                        destFile.outputStream().use { output -> input.copyTo(output) }
+                    }
+                    appendLog(_flasherLog, "Saved AK3 zip to ${destFile.absolutePath}")
+                    onMain {
+                        ak3DownloadingId = null
+                        ak3DownloadStatus = ""
+                        uiMessage = s(R.string.ak3_sync_saved, destFile.absolutePath)
+                    }
+                }
+            } catch (e: Throwable) {
+                appendLog(_flasherLog, "ERROR: ${e.message}")
+                onMain {
+                    ak3DownloadingId = null
+                    ak3DownloadStatus = ""
+                    uiMessage = s(R.string.ak3_sync_download_failed, e.message ?: "")
+                }
+            } finally {
+                endJob()
+            }
+        }
+    }
+
+    fun cancelPendingAk3SyncFlash() {
+        pendingAk3SyncFlash = null
+    }
+
+    fun confirmAk3SyncFlash() {
+        val pending = pendingAk3SyncFlash ?: return
+        pendingAk3SyncFlash = null
+        if (!requireRoot()) return
+        if (flasherRunning) { uiMessage = s(R.string.msg_another_flasher_job); return }
+        viewModelScope.launch(Dispatchers.IO) {
+            runFlasherJobOnCurrentThread(
+                "Flashing AK3 ${pending.asset.repo} ${pending.asset.name}",
+                pending.file,
+                false,
+                false,
+            )
+        }
+    }
+
     var rootKmi by mutableStateOf("")
         internal set
 

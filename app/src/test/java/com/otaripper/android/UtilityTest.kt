@@ -163,3 +163,31 @@ class ArbInspectorTest {
         assertEquals("tz", ArbInspector.partitionLabel("RADIO/TZ.IMG"))
     }
 }
+
+class Ak3SyncManagerTest {
+    @Test
+    fun normalizesRepositoryInputs() {
+        assertEquals("WildKernels/OnePlus_KernelSU_SUSFS", Ak3SyncManager.normalizeRepo("https://github.com/WildKernels/OnePlus_KernelSU_SUSFS/releases"))
+        assertEquals("owner/repo", Ak3SyncManager.normalizeRepo("owner/repo"))
+        assertEquals("owner/repo", Ak3SyncManager.normalizeRepo("github.com/owner/repo.git"))
+        assertNull(Ak3SyncManager.normalizeRepo("https://gitlab.com/owner/repo"))
+        assertNull(Ak3SyncManager.normalizeRepo("not a repo"))
+        assertNull(Ak3SyncManager.normalizeRepo("owner/../repo"))
+    }
+
+    @Test
+    fun parsesGitHubSha256Digest() {
+        val hex = "a".repeat(64)
+        assertEquals(hex, Ak3SyncManager.parseDigest("sha256:$hex"))
+        assertEquals(hex, Ak3SyncManager.parseDigest(hex.uppercase()))
+        assertNull(Ak3SyncManager.parseDigest("sha256:short"))
+        assertNull(Ak3SyncManager.parseDigest(null))
+    }
+
+    @Test
+    fun sanitizesDownloadNames() {
+        assertEquals("owner_repo_ak3.zip", Ak3SyncManager.safeFileName("owner_repo_ak3.zip"))
+        assertFalse(Ak3SyncManager.safeFileName("../../evil name.zip").contains(".."))
+        assertFalse(Ak3SyncManager.safeFileName("a/b\\c").contains("/"))
+    }
+}

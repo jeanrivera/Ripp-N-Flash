@@ -21,6 +21,8 @@ This app bundles or is derived from the following open-source projects:
   original ARB scanner by Syed Insaf. No source code is copied and no additional license
   is asserted by that repository.
 - **arbextract** — original xbl_config ARB extraction concept by **Jonas Salo (koaaN)** — https://github.com/koaaN/arbextract
+- **AK3-Sync** — by **fatalcoder524** — https://github.com/fatalcoder524/AK3-Sync — GPL-3.0
+  Inspired Ripp-N-Flash's native AK3 Sync feature (follow GitHub Releases/CI, verify digests, download/flash AnyKernel3 zips). No AK3-Sync source code is copied.
 - **Magisk** (`magiskboot`) — GPL-3.0 — https://github.com/topjohnwu/Magisk
 - **BusyBox** — GPL-2.0 — https://busybox.net/
 - **liblp / httools / lptools** — from KernelFlasher's dependency set, see upstream notices.

@@ -1249,6 +1249,7 @@ private fun UpdatesScreen(vm: AppViewModel) {
             Text(stringResource(R.string.credits), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
             Text(stringResource(R.string.credit_otaripper), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.credit_arb_checker), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.credit_ak3_sync), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.credit_kernelflasher), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.credit_anykernel), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.credit_components), style = MaterialTheme.typography.bodySmall)
@@ -1888,6 +1889,8 @@ private fun FlasherScreen(vm: AppViewModel) {
     val flasherWorkingMsg = stringResource(R.string.flasher_working_msg)
 
     var pendingAk3 by remember { mutableStateOf<PendingAk3?>(null) }
+    var ak3RepoInput by remember { mutableStateOf("") }
+    var ak3Filter by remember { mutableStateOf("") }
     var pendingImage by remember { mutableStateOf<PendingImage?>(null) }
     var pendingKsuUri by remember { mutableStateOf<Uri?>(null) }
     var pendingBackupFlash by remember { mutableStateOf<BackupInfo?>(null) }
@@ -1944,6 +1947,33 @@ private fun FlasherScreen(vm: AppViewModel) {
                 TextButton(onClick = { val x = p; pendingAk3 = null; vm.flashAk3Uri(x.uri, x.useMkbootfs) }) { Text(stringResource(R.string.flash)) }
             },
             dismissButton = { TextButton(onClick = { pendingAk3 = null }) { Text(stringResource(R.string.cancel)) } }
+        )
+    }
+    vm.pendingAk3SyncFlash?.let { p ->
+        AlertDialog(
+            onDismissRequest = { vm.cancelPendingAk3SyncFlash() },
+            title = { Text(stringResource(R.string.confirm_ak3_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.confirm_ak3_text, slotDisplay))
+                    Text(stringResource(R.string.ak3_sync_source, "${p.asset.repo} • ${p.asset.name}"))
+                    Text(
+                        if (p.verified) stringResource(R.string.ak3_sync_sha_verified, p.sha256 ?: "")
+                        else stringResource(R.string.ak3_sync_no_digest)
+                    )
+                    Text(stringResource(R.string.mode_standard))
+                    Text(stringResource(R.string.auto_backup_state, autoBackupOnOff))
+                    if (details?.isAb == true && vm.selectedSlotSuffix == details.slotSuffix) {
+                        Text(stringResource(R.string.warn_active_slot), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { vm.confirmAk3SyncFlash() }) { Text(stringResource(R.string.flash)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { vm.cancelPendingAk3SyncFlash() }) { Text(stringResource(R.string.cancel)) }
+            }
         )
     }
     pendingImage?.let { p ->
@@ -2215,6 +2245,124 @@ private fun FlasherScreen(vm: AppViewModel) {
                     }
                 } else {
                     Text(stringResource(R.string.partition_list_unavailable), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+
+        item {
+            SectionCard(stringResource(R.string.ak3_sync_title), alpha = gatedAlpha) {
+                Text(
+                    stringResource(R.string.ak3_sync_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    stringResource(R.string.ak3_sync_token_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = ak3RepoInput,
+                    onValueChange = { ak3RepoInput = it },
+                    label = { Text(stringResource(R.string.ak3_sync_repo_hint)) },
+                    enabled = rootGranted && !vm.flasherRunning && !vm.ak3Syncing && vm.ak3DownloadingId == null,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(
+                    onClick = {
+                        vm.addAk3Repo(ak3RepoInput)
+                        ak3RepoInput = ""
+                    },
+                    enabled = rootGranted && ak3RepoInput.isNotBlank() && !vm.flasherRunning && !vm.ak3Syncing && vm.ak3DownloadingId == null,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(R.string.ak3_sync_add_repo)) }
+                if (vm.ak3SyncRepos.isEmpty()) {
+                    Text(
+                        stringResource(R.string.ak3_sync_repos_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    for (repo in vm.ak3SyncRepos) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(repo, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            TextButton(
+                                onClick = { vm.removeAk3Repo(repo) },
+                                enabled = rootGranted && !vm.flasherRunning && !vm.ak3Syncing && vm.ak3DownloadingId == null
+                            ) { Text(stringResource(R.string.remove)) }
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = { vm.refreshAk3Sync() },
+                        enabled = rootGranted && !vm.flasherRunning && !vm.ak3Syncing && vm.ak3DownloadingId == null,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(stringResource(R.string.ak3_sync_refresh)) }
+                }
+                if (vm.ak3SyncAssets.size > 6) {
+                    OutlinedTextField(
+                        value = ak3Filter,
+                        onValueChange = { ak3Filter = it },
+                        label = { Text(stringResource(R.string.ak3_sync_filter_hint)) },
+                        enabled = rootGranted && !vm.flasherRunning && vm.ak3DownloadingId == null,
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (vm.ak3Syncing) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        Text(vm.ak3SyncStatus, style = MaterialTheme.typography.bodySmall)
+                    }
+                } else if (vm.ak3SyncStatus.isNotBlank()) {
+                    Text(vm.ak3SyncStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (vm.ak3DownloadingId != null && vm.ak3DownloadStatus.isNotBlank()) {
+                    Text(vm.ak3DownloadStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                }
+                for ((repo, err) in vm.ak3SyncErrors) {
+                    Text("$repo: $err", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+                if (vm.ak3SyncRepos.isNotEmpty() && !vm.ak3Syncing && vm.ak3SyncAssets.isEmpty() && vm.ak3SyncErrors.isEmpty()) {
+                    Text(
+                        stringResource(R.string.ak3_sync_no_assets),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                val query = ak3Filter.trim()
+                val visibleAssets = if (query.isBlank()) vm.ak3SyncAssets else vm.ak3SyncAssets.filter {
+                    it.repo.contains(query, ignoreCase = true) || it.name.contains(query, ignoreCase = true) ||
+                        it.title.contains(query, ignoreCase = true) || it.subtitle.contains(query, ignoreCase = true)
+                }
+                for (asset in visibleAssets) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                    ) {
+                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            val kindLabel = if (asset.kind == "release") stringResource(R.string.channel_release) else "CI"
+                            Text("${asset.repo} • $kindLabel ${asset.title}", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            if (asset.subtitle.isNotBlank()) {
+                                Text(asset.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text(asset.name, style = MaterialTheme.typography.bodySmall)
+                            val digestText = if (asset.digest != null) stringResource(R.string.ak3_sync_digest_ok) else stringResource(R.string.ak3_sync_no_digest_short)
+                            Text("${formatBytes(asset.sizeBytes)} • $digestText", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                OutlinedButton(
+                                    onClick = { vm.downloadAk3Asset(asset, false) },
+                                    enabled = controlsEnabled && vm.ak3DownloadingId == null && !vm.ak3Syncing && vm.workingFolder.isNotBlank(),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                ) { Text(stringResource(R.string.ak3_sync_save), fontSize = 12.sp) }
+                                Button(
+                                    onClick = { vm.downloadAk3Asset(asset, true) },
+                                    enabled = controlsEnabled && vm.ak3DownloadingId == null && !vm.ak3Syncing,
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                ) { Text(stringResource(R.string.ak3_sync_flash), fontSize = 12.sp) }
+                            }
+                        }
+                    }
                 }
             }
         }
